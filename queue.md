@@ -1650,3 +1650,65 @@ _Scout note: arXiv.org was unreachable from the scout sandbox this run, so claim
 - Why it matters: Blog measurement, not peer reviewed; a replication plus an accuracy check (does trimming schemas hurt tool selection?) is squarely MCP-infrastructure.
 - Testability: Very cheap. Token counting is free; a schema-trimmed vs full tool-selection comparison on Haiku 4.5 costs about $3-8. No GPU.
 - Source: blog (Towards AI), found via web search; author's own numbers, unverified
+
+---
+
+## 2026-11-30 — proposed by research-scout
+
+_Scout note: arxiv.org and export.arxiv.org were unreachable from the scout sandbox this run, so the arXiv API scan was replaced by web search and every claim below comes from search-result snippets of the paper or secondary summaries (abstracts not opened). Verify numbers before picking. GitHub trending (Python, TypeScript, weekly) was scanned and had only skill packs and agent apps, nothing with a testable claim. No new posts turned up on the configured blogs. Ranked best first._
+
+### [When Are Parallel Subagents Effective for Coding? An Empirical Study on Repository Construction](https://arxiv.org/abs/2611.33893)
+- Status: proposed — awaiting review
+- Claim: On randomly drawn repo-construction tasks, parallel subagents raise hidden-test pass rate by only about 1-5 points at up to 3.8x the cost of a single agent; subagents account for 67-89% of run cost, and at equal cost the single agent usually matches or leads.
+- Why it matters: Same question as this repo's three harness experiments (does added structure earn its token cost?), applied to subagent fan-out, with a stated list of conditions where it should help that can be tested directly.
+- Testability: Feasible, API-only, no GPU. Single agent vs lead-plus-subagents with Haiku 4.5 on a small multi-file build task (the mini SQL engine from 2026-06-db-harness would do), n=3-4 per arm, plus an equal-cost comparison. Rough cost: $10-20.
+- Source: arXiv (2611.33893), found via web search; snippet only
+
+### [What Does a Harness Buy? Tokens, Mostly](https://arxiv.org/abs/2610.04433)
+- Status: proposed — awaiting review
+- Claim: On the same model the harness changes the token bill by up to 3x; the per-call preamble (system prompt, tool schemas, wrapper) is 16,581 tokens in Claude Code, 7,025 in OpenCode and 829 in mini-SWE-agent, paid every step, and 96-99% of input tokens are cache hits. Abstract not seen; these numbers are from a body section.
+- Why it matters: Lines up with the TokenPilot result here (most of the headline saving was prompt caching). Asks whether a heavy harness preamble buys any accuracy over a minimal one.
+- Testability: Feasible, API-only. Minimal vs heavy preamble on a fixed set of 10-20 small coding tasks with Haiku 4.5, logging cached vs uncached input tokens and pass rate. Rough cost: $5-15. Running the real harnesses on SWE-bench at scale is out of budget; a directional version is not.
+- Source: arXiv (2610.04433), found via web search; snippet only
+
+### [You don't need long context](https://arxiv.org/abs/2611.05306)
+- Status: proposed — awaiting review
+- Claim: Frontier models lose little or no accuracy on long-horizon and long-input tasks when kept at short contexts through frequent compaction, even down to one action per context on software-engineering tasks; a secondary summary reports under 3.7 points of accuracy loss and that generating at 256K context costs 3.6-7x more than at 16K.
+- Why it matters: A strong, falsifiable context-management claim. The TokenPilot experiment here found a sweet spot past which harsher reduction reversed the cost win, which is the opposite direction; worth seeing which holds on a small model.
+- Testability: Feasible, API-only. Full history vs threshold compaction vs single-action compaction on a multi-step tool task with Haiku 4.5, n=3. The claim is about frontier models, so a Haiku null would be informative but not a refutation; a Sonnet 4.6 arm adds cost. Rough cost: $8-20.
+- Source: arXiv (2611.05306), found via web search; snippets from papers.cool, hyper.ai and aiweekly.co summaries
+
+### [Termination Lag: Coding Agents Solve Early but Stop Late](https://arxiv.org/abs/2611.14960)
+- Status: proposed — awaiting review
+- Claim: Across five models, two agent frameworks and three SWE-bench datasets, 38-82% of successful runs are already correct at the first source edit; post-solution steps are a median 35-37% of successful runs for Qwen3-Coder and 54-60% for Laguna-XS.2, and in 1-8% of cases the agent later undoes its correct patch.
+- Why it matters: A cheap harness-level lever (a stopping rule) with both a cost and a correctness angle, and a measurement the repo's existing agent tasks can reproduce.
+- Testability: Feasible, API-only. Checkpoint the hidden tests after every edit on 15-30 small coding tasks with Haiku 4.5, measure lag, then compare a stop-on-first-pass-signal rule against the default. Rough cost: $5-15. The paper's models are open-weight; a Claude run tests whether the effect transfers.
+- Source: arXiv (2611.14960), found via web search; snippet only
+
+### [Pairing Matters: Performance, Failures, and Efficiency in Lightweight Coding Agents](https://arxiv.org/abs/2610.32131)
+- Status: proposed — awaiting review
+- Claim: In a full-factorial run of six open-source harnesses x three lightweight coding models on 100 SWE-bench Verified tasks (1,800 graded runs), harness choice moves resolution accuracy by up to 44 points for the same model, and no harness is best for every model.
+- Why it matters: Direct evidence on harness-model interaction for small models, which is the regime this repo can afford to test.
+- Testability: Partly feasible. A 2 harness x 2 model x ~15 task slice with Haiku 4.5 and one other small model is about $10-25 in API cost, but SWE-bench Docker images are heavy on a laptop; a Modal CPU sandbox would add a few dollars. The full 1,800-run grid is out of budget.
+- Source: arXiv (2610.32131), found via web search; snippet only
+
+### [Benchmarking Long-Horizon Agent Context Compaction with CompactionBench](https://microsoft.com/en-us/research/publication/benchmarking-long-horizon-agent-context-compaction-with-compactionbench)
+- Status: proposed — awaiting review
+- Claim: In 13.5M GitHub Copilot sessions, only 7.8% trigger compaction but those sessions account for 44.2% of total tokens; an asynchronous compaction scheme (APEC) cuts total cost by up to 25.4%.
+- Why it matters: Production-scale numbers on where agent tokens go, plus a concrete compaction change that can be compared against synchronous threshold compaction.
+- Testability: The session statistics cannot be reproduced. The async vs sync compaction comparison is feasible API-only on a long synthetic agent task with Haiku 4.5, if the benchmark or method details are public (unconfirmed). Rough cost: $8-20.
+- Source: Microsoft Research publication page, found via web search; snippet only
+
+### [Cache Engineering for Agents](https://arxiv.org/abs/2610.28577)
+- Status: proposed — awaiting review
+- Claim: Letting the agent drop entries from its live KV cache instead of rewriting or summarizing history (rolling drop of tool responses) improves average benchmark score by 1.7 points and cuts cost 27.7% vs threshold-triggered summarization; the AKV serving engine reaches up to 1.2x output throughput and 1.5x better P95 latency.
+- Why it matters: Moves context management from the prompt into the serving layer, so it spans both the agent-harness and LLM-serving lanes. Code is listed at github.com/thu-nics/AKV.
+- Testability: Needs a GPU and open weights; not possible through the Claude API or on Apple Silicon CPU. A small-model (7-8B) directional run of rolling drop vs summarization on one Modal A10G is plausible if AKV runs as released. Rough cost: $10-25, near the budget cap.
+- Source: arXiv (2610.28577), found via web search; snippets from papers.cool and hyper.ai summaries
+
+### [Asymmetric Speculative Decoding: Unlocking In-Context Learning in Draft Models](https://arxiv.org/abs/2611.34010)
+- Status: proposed — awaiting review
+- Claim: A training-free method that gives only the draft model task-relevant in-context examples reaches 2.29-4.95x speedup over autoregressive decoding on reasoning, code and summarization tasks.
+- Why it matters: Speculative decoding is a listed query term, and this variant needs no training, which makes it one of the cheaper serving claims to check.
+- Testability: Needs a GPU for meaningful numbers. A draft/target pair of roughly 0.5B and 7B on one Modal A10G or L4, with and without draft-side examples, about 2-4 GPU hours. Rough cost: $5-15. A CPU run on Apple Silicon would show acceptance-rate changes but not credible speedups.
+- Source: arXiv (2611.34010), found via web search; snippet only
