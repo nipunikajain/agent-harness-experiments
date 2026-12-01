@@ -1650,3 +1650,51 @@ _Scout note: arXiv.org was unreachable from the scout sandbox this run, so claim
 - Why it matters: Blog measurement, not peer reviewed; a replication plus an accuracy check (does trimming schemas hurt tool selection?) is squarely MCP-infrastructure.
 - Testability: Very cheap. Token counting is free; a schema-trimmed vs full tool-selection comparison on Haiku 4.5 costs about $3-8. No GPU.
 - Source: blog (Towards AI), found via web search; author's own numbers, unverified
+
+---
+
+## 2026-12-01 — proposed by research-scout
+
+_Scout note: arxiv.org, the arXiv API, simonwillison.net, blog.vllm.ai and huggingface.co were unreachable from the scout sandbox this run, so the arXiv claims below come from search-result snippets only (abstracts not opened). Verify before picking. This run also deduped against the unmerged scout PRs #53-#84, not just this file._
+
+### [Matched Capabilities, Different Behaviors: A Controlled Study of MCP and CLI Interfaces for Language Agents](https://arxiv.org/pdf/2610.34298)
+- Status: proposed — awaiting review
+- Claim: Rendering MCP and CLI from one shared semantic action contract and routing both through the same runtime (MICA) still gives substantially different task performance, interaction cost, action selection and recovery across six models and three environments; a secondary write-up reports divergence in 94.3% of 2,004 paired episodes (not confirmed against the paper).
+- Why it matters: The queued MCP-vs-CLI items compare interfaces that also differ in capability. This one holds capability fixed, so it isolates the model-facing representation, which is the part a harness author controls.
+- Testability: Feasible. Build one small action contract (5-10 operations), render it both ways, run paired episodes on Haiku 4.5 on a toy stateful task and count divergent trajectories and cost. No GPU. Rough cost: $5-15.
+- Source: arXiv (2610.34298), found via web search; snippet only
+
+### [AgentFaultBench: State-Verified Evaluation of Tool-Fault Recovery](https://arxiv.org/pdf/2611.20711)
+- Status: proposed — awaiting review
+- Claim: On LangGraph and CrewAI agents against an isolated GitLab instance, recovery advice after a tool fault adds little beyond what the execution policy and extra continuation turns already give (a reported negative result), and output-only grading passes runs that state-verified grading fails.
+- Why it matters: A negative result on a common harness habit (injecting recovery hints), plus a grading point that applies to this repo's own experiments. It complements the pending MCP-faults item (2610.32555) by testing the remedy instead of the failure rate.
+- Testability: Feasible as a directional repro without GitLab. Inject faults into a small stateful mock tool set, compare advice vs neutral message vs extra turns on Haiku 4.5, and grade on final state. No GPU. Rough cost: $5-12. The full GitLab setup is more work than it is worth at this budget.
+- Source: arXiv (2611.20711), found via web search; snippet only, headline numbers not seen
+
+### [How Much Do Structural Tools Help Small Coding Agents? A Pre-Registered Scale Study of Code Localization](https://arxiv.org/pdf/2610.33958)
+- Status: proposed — awaiting review
+- Claim: A full structural tool set raises function-level Acc@10 by +0.06 to +0.10 for Qwen3 models up to 14B and two small Gemma 4 models, but the embedding index carries the gain, graph tools add nothing measurable on top, and a placebo arm suggests the gain is mostly exposure to the gold code (227,800 episodes).
+- Why it matters: Pre-registered with a placebo control, which is rare for tool-scaffolding claims, and it is about small models, which is what this repo can afford to run.
+- Testability: Feasible at reduced scale. A 1-4B Qwen or Gemma model via Ollama on Apple Silicon is slow but free; the cheaper route is Haiku 4.5 on ~50 localization tasks with three arms (no tools, embedding search, embedding + graph) plus the placebo. Rough cost: $8-20 via API, or $0 plus hours locally.
+- Source: arXiv (2610.33958), found via web search; snippet only
+
+### [Improving Environment-Agnostic Agents: The Role of Scaffolding](https://arxiv.org/pdf/2610.22289)
+- Status: proposed — awaiting review
+- Claim: With code, prompts and tools held fixed across ARC-AGI-3, AGI Maze and Terminal-Bench, changing one instruction (report difficulties and hand control back for automatic continuation) improves mean scores on the first two and leaves Terminal-Bench small and mixed; the general agent still trails an environment-specific one.
+- Why it matters: A one-line harness change with a claimed cross-environment gain and an honest mixed result on the coding benchmark, close to the single-field controlled comparison this repo is built around.
+- Testability: Partly. The paper uses Codex with a frontier model; a directional repro on Haiku 4.5 with a Terminal-Bench subset (10-15 tasks, n=3, instruction on vs off) fits the budget, but ARC-AGI-3 runs are long and likely exceed it. Rough cost: $15-25, Docker needed for Terminal-Bench, no GPU.
+- Source: arXiv (2610.22289), found via web search; snippet only
+
+### [CypherMAS: Benchmarking Routing Reliability in LLM-Based Multi-Agent Systems](https://arxiv.org/pdf/2611.33242)
+- Status: proposed — awaiting review
+- Claim: On a synthetic benchmark that isolates message routing in fixed agent graphs with a known optimal path, eleven open-weight models (4B to 753B) show small models failing at routing and tool use, larger models degrading as graph diameter grows, and successful runs using more LLM calls than the minimum.
+- Why it matters: Separates communication reliability from task difficulty in multi-agent systems, with a ground-truth optimum for call overhead. Code is reported as public.
+- Testability: Feasible. Synthetic tasks, so a few graph sizes on Haiku 4.5 plus one small local model via Ollama would show whether the diameter effect appears. No GPU required. Rough cost: $5-15.
+- Source: arXiv (2611.33242), found via web search; snippet only, no independent replication found
+
+### [In-Model Context Compression with Agentic Soft Tokens for Long-Horizon LLM Agents (ASTC)](https://arxiv.org/pdf/2610.41291)
+- Status: proposed — awaiting review
+- Claim: A training-free method that uses the acting model's own computation to choose what a growing agent context keeps cuts end-to-end attention pairs by up to 59.84% with task quality close to the uncompressed model.
+- Why it matters: A model-internal alternative to the summarize-or-truncate compaction items already queued; the question is whether "close to uncompressed" holds on a small model.
+- Testability: Needs open weights and access to model internals, so not runnable through the Claude API and too slow on Apple Silicon CPU for agent-length contexts. A 1-8B directional repro on a Modal A10G/L4 is plausible if code is released (unconfirmed). Rough cost: $10-25.
+- Source: arXiv (2610.41291), found via web search; snippet only
