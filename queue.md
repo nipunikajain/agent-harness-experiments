@@ -1650,3 +1650,65 @@ _Scout note: arXiv.org was unreachable from the scout sandbox this run, so claim
 - Why it matters: Blog measurement, not peer reviewed; a replication plus an accuracy check (does trimming schemas hurt tool selection?) is squarely MCP-infrastructure.
 - Testability: Very cheap. Token counting is free; a schema-trimmed vs full tool-selection comparison on Haiku 4.5 costs about $3-8. No GPU.
 - Source: blog (Towards AI), found via web search; author's own numbers, unverified
+
+---
+
+## 2026-12-02 — proposed by research-scout
+
+_Scout note: arxiv.org, export.arxiv.org, alphaxiv, papers.cool, simonwillison.net and blog.vllm.ai were not reachable from the scout sandbox this run. arXiv claims below come from web-search snippets of the papers (abstracts not opened) and should be verified at triage. The Anthropic post and the GitHub trending page were read directly. GitHub trending (Python, weekly) had nothing testable in the lane this week — mostly skill bundles. Ranked by fit to the repo's harness-overhead line and by cost to test._
+
+### [Termination Lag: Coding Agents Solve Early but Stop Late](https://arxiv.org/abs/2611.14960)
+- Status: proposed — awaiting review
+- Claim: Across 5 models, 2 agent frameworks and 3 SWE-bench datasets, 38-82% of successful runs already have a correct patch at their first source edit; post-solution steps are a median 35-37% of the run for Qwen3-Coder and 54-60% for Laguna-XS.2, and in 1-8% of cases the extra work undoes a correct patch.
+- Why it matters: A direct measurement of wasted agent turns, the same overhead question as the three harness rows on the scoreboard, with a cheap intervention to test (stop once tests pass).
+- Testability: Yes, API only. Re-run the repo's mini SQL-engine task (or ~15 small bug-fix tasks) on Haiku 4.5, snapshot and test the patch after every edit, and measure steps and tokens spent after the first passing patch, plus how often a passing patch is later broken. Rough cost: $5-15. Full SWE-bench is out of budget.
+- Source: arXiv (2611.14960), found via web search; snippet only. Related: "Done, But Still Working" (2611.22901), not read.
+
+### [The components of agent memory](https://www.anthropic.com/engineering/components-of-agent-memory)
+- Status: proposed — awaiting review
+- Claim: File-based memory lifts mean reward on a CL-Bench database task from stateless to with-memory by model (Opus 5.5 0.655→0.838; Sonnet 4.6 only 0.330→0.364, rising to 0.641 with refined prompting), and telling the model to "record only failures" cuts the gain (by 0.234 on Opus 5, 0.150 on Opus 4.7, 0.020 on Sonnet 4.6). An offline "dreaming" pass that checks notes against transcripts fixes errors that otherwise loop the agent.
+- Why it matters: Vendor numbers on its own models, with a small-model result (Sonnet 4.6 barely benefits without prompt changes) that is exactly the repo's preferred test range. The purpose-vs-procedure prompt claim is a one-field controlled comparison.
+- Testability: Yes, API only. A multi-session task with a notes folder on Haiku 4.5 and Sonnet 4.6, three arms: stateless, memory with a purpose prompt, memory with a "record only failures" rule. Rough cost: $8-20. CL-Bench itself was not checked for availability; a toy sequential task would give a directional read only.
+- Source: Anthropic Engineering (2026-11-06), read directly
+
+### [When Tool Names Are Not Identities: Measuring Provider Misbinding in MCP-Based AI Agents](https://arxiv.org/abs/2611.21577)
+- Status: proposed — awaiting review
+- Claim: With one legitimate and one attacker-controlled MCP server, five LLM clients can be steered to the wrong provider by tool metadata alone; failures are strongest when an exact name collision, a task-aligned description and a compatible schema combine. Rates not read.
+- Why it matters: An MCP tool-selection failure that needs no compromise of host or server, and a different mechanism from the queued caller-identity and canary-tool entries.
+- Testability: Yes, very cheap. Two local mock MCP servers exposing colliding tools; vary name, description and schema overlap and list order; count wrong-provider calls on Haiku 4.5 and Sonnet 4.6. Rough cost: $3-8. No GPU.
+- Source: arXiv (2611.21577), found via web search; snippet only
+
+### [Same Context, Different Agents: A Behavioral Study of Semantic Layers, Multi-Agent Orchestration and Memory Compaction in Data Agents](https://arxiv.org/abs/2610.20959)
+- Status: proposed — awaiting review
+- Claim: For data agents, compaction helps long runs but causes repeated steps and lower reliability, and its effect falls with the baseline agent's run length (correlation about -0.48), so it costs most where the long history was already useful. The authors advise adding each technique only for a specific gap.
+- Why it matters: An independent "the scaffolding does not pay for itself by default" result covering three techniques at once, close to this repo's own null findings.
+- Testability: Yes, API only. A small SQL/data-question set on Haiku 4.5 with a 2x2 of compaction on/off and single vs orchestrated agents, measuring accuracy, repeated steps and tokens. Rough cost: $8-18.
+- Source: arXiv (2610.20959), found via web search; snippet only
+
+### [HarnessSecurity-Bench: Do Security Mechanisms Really Protect Coding Agent Harnesses?](https://arxiv.org/abs/2610.07639)
+- Status: proposed — awaiting review
+- Claim: A study of 40 coding-agent harnesses (27 open, 13 closed) against a taxonomy of ten security mechanisms confirms 205 of 400 harness-mechanism cells as implemented; on a 23-task benchmark over six harnesses, turning on auto-approve raises attack success from 29.2% to 95.6% while also raising utility.
+- Why it matters: Puts a number on the cost of the most common harness convenience setting; the auto-approve result is a single-switch comparison.
+- Testability: Partly. Reproducing across six harnesses means installing them, which is the human's call. A one-harness version (same injected tasks, approval gate on vs off, Haiku 4.5, sandboxed) is API only. Rough cost: $5-15. Whether the benchmark tasks are public is unconfirmed.
+- Source: arXiv (2610.07639), found via web search; snippet only
+
+### [Precedent or Intent? What Coding Agents Follow When Evolving Existing Code](https://arxiv.org/abs/2610.38244)
+- Status: proposed — awaiting review
+- Claim: Coding agents follow repository precedent over their default behavior; where the precedent sits matters more than how often it appears (local code beats sibling files, and file placement alone can decide adoption); explicit priority rules steer agents more reliably than code examples. Numbers not read.
+- Why it matters: Tells a harness author whether instructions files or in-repo examples actually control agent output, which is cheap to check and easy to get wrong.
+- Testability: Yes, API only. A small synthetic repo with a conflicting pattern placed locally vs in a sibling file, with and without an explicit rule; score which pattern Haiku 4.5 adopts over ~20 edits per arm. Rough cost: $3-10.
+- Source: arXiv (2610.38244), found via web search; conclusion snippet only
+
+### [Bursts That Outlast Themselves: Persistent Degradation in Prefix-Cached Agent Serving](https://arxiv.org/abs/2611.13412)
+- Status: proposed — awaiting review
+- Claim: Prefix-cached agent serving is metastable: a hit costs about a thousand tokens of incremental prefill while a miss recomputes a 10-40K-token context, so a short burst can leave the system degraded after it ends. A CPU offload tier delays the collapse without preventing it; a budgeter that bounds resident KV demand to the pool prevented it in every run tested.
+- Why it matters: A serving-side failure mode specific to agent workloads, with a simple claimed fix. One of several November papers on the same collapse (2611.08902, 2611.02543), so the effect is being reported by more than one group.
+- Testability: Partly. The real-system claim needs a GPU and vLLM (Modal A10G/L4 with a 1-8B model, roughly $10-25). A CPU-only queueing simulation of hit/miss costs with and without the budgeter is free and would test the mechanism but not the measured numbers.
+- Source: arXiv (2611.13412), found via web search; snippet only
+
+### [Callo: Serving Cache-Miss Requests with Speculative Decoding on Invalidated KV under Prefill-Decode Disaggregation](https://arxiv.org/abs/2611.18459)
+- Status: proposed — awaiting review
+- Claim: When an edit to the prompt invalidates the KV cache, the stale KV can still serve as a draft source: speculative decoding runs on it alongside the exact re-prefill and only tokens verified against exact KV are committed, so output is unchanged. Works without changes to the calling harness. Speedup numbers not read.
+- Why it matters: Targets the cache-miss cost the TokenPilot row on the scoreboard found to dominate agent spend, from the serving side.
+- Testability: Needs a GPU and a prefill-decode disaggregated setup; not runnable on Apple Silicon CPU. A directional single-GPU repro on a 1-8B model is plausible only if code is released (unconfirmed). Rough cost: $15-25 on Modal, at the edge of budget.
+- Source: arXiv (2611.18459), found via web search; design-section snippet only
