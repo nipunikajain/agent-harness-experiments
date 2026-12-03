@@ -1650,3 +1650,51 @@ _Scout note: arXiv.org was unreachable from the scout sandbox this run, so claim
 - Why it matters: Blog measurement, not peer reviewed; a replication plus an accuracy check (does trimming schemas hurt tool selection?) is squarely MCP-infrastructure.
 - Testability: Very cheap. Token counting is free; a schema-trimmed vs full tool-selection comparison on Haiku 4.5 costs about $3-8. No GPU.
 - Source: blog (Towards AI), found via web search; author's own numbers, unverified
+
+---
+
+## 2026-12-03 — proposed by research-scout
+
+_Scout note: arxiv.org, export.arxiv.org, simonwillison.net and blog.vllm.ai were unreachable from the scout sandbox this run, so the arXiv claims below come from search-result snippets (abstracts not opened). Verify before picking. Deduped against the scoreboard, this file, and the proposals sitting in open scout PRs #53-#86._
+
+### [You Don't Need Long Context, You Need the Record](https://arxiv.org/abs/2611.39334)
+- Status: proposed — awaiting review
+- Claim: After compaction, an agent's context retains only about 6% of exact-answer facts and 40% of gist facts about its own past; giving the agent a greppable session store recovers what a summary alone loses (compared against summary-only and full-context arms).
+- Why it matters: A concrete, cheap alternative to better summarizers: keep the transcript on disk and let the agent search it. Fits the repo's "does the extra scaffolding earn its tokens" question, and it is a different paper from the similarly titled 2611.05306.
+- Testability: Yes. Haiku 4.5 over the API, three arms (summary-only, summary + grep over saved transcript, full context) on a scripted long session with planted recall questions. No GPU. Rough cost: $5-12.
+- Source: arXiv (2611.39334), found via web search; snippet only
+
+### [TransHarness: From Benchmark Overfitting to Transferable Harness Evolution](https://arxiv.org/abs/2611.33757)
+- Status: proposed — awaiting review
+- Claim: Evolving harness intervention policies from same-task success/failure contrasts on only 300 out-of-distribution source trajectories still improves strong agents on unseen benchmarks (reported +3.2 on DeepSWE v1.1 and +5.6 on Terminal-Bench 2.1 in one configuration), where prior harness-evolution methods overfit the benchmark they search on.
+- Why it matters: Directly answers the queued "Rethinking the Evaluation of Harness Evolution" result that evolved harnesses barely transfer. If the transfer gain is real it is the first positive result on that question; the gains are small enough that seed noise could explain them.
+- Testability: Partly. The full benchmarks are out of budget, but a directional check is feasible: evolve intervention rules on one small task family with Haiku 4.5, evaluate on a disjoint family, n>=3 seeds. No GPU. Rough cost: $15-25, at the top of the budget.
+- Source: arXiv (2611.33757), found via web search; numbers from a search excerpt of the paper's table, unverified
+
+### [CompAct-Bench: A Benchmark for Working-Context Compaction in Long-Horizon Agent Tasks](https://arxiv.org/abs/2611.25673)
+- Status: proposed — awaiting review
+- Claim: On 200 tasks across search, coding (SWE-bench Verified slice) and workspace automation, average post-compaction accuracy falls to 56.7% and the best model reaches only 68.5%.
+- Why it matters: Contradicts the pending "Benchmarks Are Surprisingly Compaction-Friendly" proposal, so one of the two is measuring something benchmark-specific. A small replication would show which.
+- Testability: Yes on a subset, if the benchmark is released (not confirmed). 20-30 non-coding tasks with Haiku 4.5, compaction on vs off. No GPU. Rough cost: $8-20. The SWE-bench slice is out of budget.
+- Source: arXiv (2611.25673), found via web search; snippet only
+
+### [From Availability to Utility: Auditing Skill Uptake and Conversion in LLM Agents](https://arxiv.org/abs/2612.01715)
+- Status: proposed — awaiting review
+- Claim: Making skills available raises pass rate from 32.2% to 42.0%, but 77.0% of task-model pairs are unchanged; the gain is limited both by whether the agent picks the skill up and by whether using it converts into success, and it varies by model.
+- Why it matters: Splits "skills help" into uptake and conversion, which is the measurement the skill-scout side of this repo lacks. Overlaps in theme with the pending skill-utility proposals but adds the two-stage breakdown.
+- Testability: Yes. Haiku 4.5 vs Sonnet 4.6 on 15-20 small tasks with and without a relevant skill, logging whether the skill file was read. No GPU. Rough cost: $5-15.
+- Source: arXiv cs.SE (2612.01715), found via web search; snippet only
+
+### [Rethinking KV Cache Eviction for Agentic LLM Serving (Penelope)](https://arxiv.org/abs/2611.00391)
+- Status: proposed — awaiting review
+- Claim: Evicting KV cache from the start of the remaining history while keeping the shared prefix and the cached suffix cuts mean time-to-first-token by 36-60% and job completion time by 27-37% against SGLang on a Claude Code workload (8B to 235B models), and by up to 76% with GPU-CPU offloading.
+- Why it matters: Serving-lane claim with a simple mechanism and a stated baseline; sits next to the queued agentic KV-eviction items (AgentKV, MemDecay) but is the one with an SGLang implementation.
+- Testability: Needs a GPU; not runnable on Apple Silicon CPU. The paper reports an A100 result on Qwen3-8B (19.1 s to 9.1 s TTFT at 4 concurrent agents), which is the cheapest thing to reproduce if code is released (not confirmed). Rough cost: $10-25 on a Modal A100 for a couple of hours.
+- Source: arXiv (2611.00391), found via web search; numbers from search excerpts, unverified
+
+### [Self-Context: Graph-Based Context Self-Management for Long-Horizon Agents](https://arxiv.org/abs/2612.01681)
+- Status: proposed — awaiting review
+- Claim: A graph-based layer between the model and its native harness that lets the model manage its own context improves task performance and efficiency on three agent tasks (sizes of the gains not seen).
+- Why it matters: Another model-managed-context method alongside the queued CTXAgent and Self-GC-style items; lowest rank here because the claim is unquantified in what the scout could read.
+- Testability: Likely feasible with Haiku 4.5 on a small long-horizon task if the layer is simple to reimplement or code is released (not confirmed). No GPU. Rough cost: $8-20.
+- Source: arXiv cs.AI (2612.01681, submitted about 2026-12-01), found via web search; snippet only
