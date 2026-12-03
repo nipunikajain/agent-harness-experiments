@@ -1687,7 +1687,7 @@ _Scout note: arxiv.org, export.arxiv.org, simonwillison.net and blog.vllm.ai wer
 
 ### [Rethinking KV Cache Eviction for Agentic LLM Serving (Penelope)](https://arxiv.org/abs/2611.00391)
 - Status: proposed — awaiting review
-- Claim: Evicting KV cache from the middle of an agent's history while keeping the shared prefix and the cached suffix cuts mean time-to-first-token by 36-60% and job completion time by 27-37% against SGLang on a Claude Code workload (8B to 235B models), and by up to 76% with GPU-CPU offloading.
+- Claim: Evicting KV cache from the start of the remaining history while keeping the shared prefix and the cached suffix cuts mean time-to-first-token by 36-60% and job completion time by 27-37% against SGLang on a Claude Code workload (8B to 235B models), and by up to 76% with GPU-CPU offloading.
 - Why it matters: Serving-lane claim with a simple mechanism and a stated baseline; sits next to the queued agentic KV-eviction items (AgentKV, MemDecay) but is the one with an SGLang implementation.
 - Testability: Needs a GPU; not runnable on Apple Silicon CPU. The paper reports an A100 result on Qwen3-8B (19.1 s to 9.1 s TTFT at 4 concurrent agents), which is the cheapest thing to reproduce if code is released (not confirmed). Rough cost: $10-25 on a Modal A100 for a couple of hours.
 - Source: arXiv (2611.00391), found via web search; numbers from search excerpts, unverified
