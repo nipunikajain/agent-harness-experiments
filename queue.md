@@ -1650,3 +1650,51 @@ _Scout note: arXiv.org was unreachable from the scout sandbox this run, so claim
 - Why it matters: Blog measurement, not peer reviewed; a replication plus an accuracy check (does trimming schemas hurt tool selection?) is squarely MCP-infrastructure.
 - Testability: Very cheap. Token counting is free; a schema-trimmed vs full tool-selection comparison on Haiku 4.5 costs about $3-8. No GPU.
 - Source: blog (Towards AI), found via web search; author's own numbers, unverified
+
+---
+
+## 2026-12-04 — proposed by research-scout
+
+_Scout note: arxiv.org, export.arxiv.org, huggingface.co and simonwillison.net were unreachable from the scout sandbox this run (not in the session's allowed network domains), so every claim below comes from search-result snippets and third-party summaries; no abstract or post was opened. Verify numbers before picking. Ranked best-first. GitHub trending (Python, weekly) was read and had nothing testable in lane: mostly skill bundles and non-agent tools._
+
+### [ReFold: Training-Free Reversible Inter-Turn Context Folding for Long-Horizon Agents](https://arxiv.org/pdf/2610.07863)
+- Status: proposed — awaiting review
+- Claim: A training-free rendering layer that stubs out content already shown in earlier turns and collapses finished turns to one-line notes (restorable from full history, prefix rewritten in batches to protect the cache) cuts token consumption by up to 2.5x and roughly halves per-session KV-cache memory across five long-horizon benchmarks and two frontier LLMs, with no drop in task success.
+- Why it matters: Same question as the TokenPilot row on the scoreboard (how much of a context-management win survives a cache-using baseline), with a different, reversible mechanism that needs no training.
+- Testability: Feasible. Reimplement the two folding rules in the shared harness, Haiku 4.5 via API, folding on vs off against a prompt-caching baseline on a multi-hop agent task, n=3. No GPU. Rough cost: $3-10. The KV-memory half of the claim is not testable over an API.
+- Source: arXiv (2610.07863), found via web search; snippet only
+
+### [TokenEconomizer: Experience-Driven Black-Box Cost Control for Coding Agents](https://arxiv.org/pdf/2610.22732)
+- Status: proposed — awaiting review
+- Claim: An external controller that only touches prompt and tool settings (repository micro-skills, tool pruning, failure-loop intervention) lowers mean per-task token cost by 18.4-30.9% across Claude Code, Codex and Copilot CLI on 277 bug-fixing tasks, with task success broadly unchanged.
+- Why it matters: A harness-level cost claim from UC Berkeley and Microsoft that treats the agent as a black box, so it should transfer to this repo's harness; the open question is whether the saving survives prompt caching and small task counts.
+- Testability: Feasible as a directional repro. A repository and Claude plugin are reportedly released (unconfirmed; installing either is the human's call). 15-25 bug-fix tasks on one small repo with Haiku 4.5, controller on vs off. No GPU. Rough cost: $10-25; the full 277-task setup on frontier models is out of budget.
+- Source: arXiv (2610.22732) and a Microsoft Research blog post, found via web search; snippet only
+
+### [FlowPlan: Reducing the Token Cost of Coding Agents with Abstraction-Guided Planning and Verification](https://arxiv.org/pdf/2611.13241)
+- Status: proposed — awaiting review
+- Claim: Using a per-function control-flow/data-flow graph for localization, planning and post-edit verification reduces token consumption in all six benchmark-model settings (significantly in five) with no significant change in resolution rate versus vanilla Claude Code, on SWE-bench Pro, SWE-bench Verified and SecBench with Haiku 4.5 and Sonnet 5.
+- Why it matters: Evaluated on Haiku 4.5 inside Claude Code, which is this repo's own setup; the paper also reproduces five other token-reduction methods under identical conditions, a useful cross-check.
+- Testability: Partly feasible. A 15-20 instance SWE-bench Verified subset on Haiku 4.5, FlowPlan vs vanilla, runs on the Mac (Docker) with no GPU. Rough cost: $15-25, at the budget ceiling, and too few instances to confirm small effects. Code release not confirmed; exact reduction percentages not seen.
+- Source: arXiv (2611.13241), found via web search; snippet only
+
+### [Folio: Recoverable Multi-Resolution Context Folding for Long-Horizon Language Agents](https://arxiv.org/pdf/2611.16627)
+- Status: proposed — awaiting review
+- Claim: Runtime-driven folding over three linked levels (model-written turn note, runtime event manifest, captured source records, with handles to recover detail) solves 66 of 75 LOCA-bench tasks on DeepSeek-V4-Pro versus 54 for the same runtime with model-written compaction, in about half the working time and at 2.4x lower cost.
+- Why it matters: A direct test of whether model-written summarization is the wrong default for compaction in long-running agents.
+- Testability: Uncertain. No public implementation found, and a third-party write-up says each task chain ran once per system, so the paper's own sample is thin. A reimplemented runtime-folding vs model-summary comparison on a 10-15 task LOCA-bench subset with Haiku 4.5 is plausible. No GPU. Rough cost: $15-25.
+- Source: arXiv (2611.16627), found via web search; snippet and third-party summary only
+
+### [An Empirical Study of Agent Skills' Downstream Utility](https://arxiv.org/pdf/2610.08875)
+- Status: proposed — awaiting review
+- Claim: On 87 SkillsBench tasks a relevant skill does not necessarily improve the pass rate over a no-skill baseline; reranking candidate skills by support for the task's required operations raises first-choice pass rate by 4.35-5.80 points across three model/harness configurations.
+- Why it matters: Tests whether skills earn their context cost, which bears on what the skill scout proposes for this repo's agents.
+- Testability: Feasible on a subset. 20-30 SkillsBench tasks, Haiku 4.5, no-skill vs top-retrieved vs reranked skill, 3 runs each as in the paper. No GPU. Rough cost: $10-25. A 4-6 point effect will be hard to resolve at that sample size.
+- Source: arXiv (2610.08875), found via web search; snippet only
+
+### [Bursts That Outlast Themselves: Persistent Degradation in Prefix-Cached Agent Serving](https://arxiv.org/pdf/2611.13412)
+- Status: proposed — awaiting review
+- Claim: Prefix caching makes closed-loop agent serving metastable: a hit prefills about 1K tokens while a miss recomputes 10-40K, so one burst can push a server into a degraded state that persists at loads the cache-warm server otherwise sustains; absent without prefix caching, reproduced on vLLM and SGLang.
+- Why it matters: A serving-stability claim specific to agent workloads, and a second-order cost of the prompt caching that drove most of the TokenPilot result.
+- Testability: Needs a GPU; not runnable on Apple Silicon CPU. A directional repro with a 1-8B model on vLLM with automatic prefix caching on one Modal A10G/L4, replaying synthetic growing-context sessions and injecting a burst, is plausible. Rough cost: $10-25. The paper used MI300X GPUs and Qwen3-32B, so thresholds will not transfer.
+- Source: arXiv (2611.13412), found via web search; snippet and third-party summary only
