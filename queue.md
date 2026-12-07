@@ -1650,3 +1650,51 @@ _Scout note: arXiv.org was unreachable from the scout sandbox this run, so claim
 - Why it matters: Blog measurement, not peer reviewed; a replication plus an accuracy check (does trimming schemas hurt tool selection?) is squarely MCP-infrastructure.
 - Testability: Very cheap. Token counting is free; a schema-trimmed vs full tool-selection comparison on Haiku 4.5 costs about $3-8. No GPU.
 - Source: blog (Towards AI), found via web search; author's own numbers, unverified
+
+---
+
+## 2026-12-07 — proposed by research-scout
+
+_Scout note: arXiv.org and github.com/trending were unreachable from the scout sandbox this run, so everything below comes from web-search snippets and secondary write-ups (abstracts not opened). Numbers are the authors' own and unverified. Ranked best-first for this repo. Verify before picking._
+
+### [Prune the Summary, Not the History: Source-Judged Compaction for Long-Horizon Agents](https://arxiv.org/abs/2610.20927)
+- Status: proposed — awaiting review
+- Claim: 83% of failed runs under a widely used structured compressor trace to actions that rely on summary entries no environment output supports; a training-free post-step that drops unsourced summary entries (SJC) improves cross-run reliability by 2.1-8.9% on AppWorld and OfficeBench with no extra agent tokens.
+- Why it matters: A training-free, harness-level fix with a sharp falsifiable diagnosis (compaction summaries invent facts). It follows directly from the TokenPilot row on the scoreboard and the queued compaction items, and is the cheapest of them to test.
+- Testability: Yes, on API only. Reuse the TokenPilot multi-hop task, force compaction with a small window, and compare plain summary vs. summary with unsourced entries pruned on Haiku 4.5 (n≥5 seeds, since the claim is about cross-run reliability). No GPU. Rough cost: $5-15. The secondary write-up says the abstract does not name the compressor or agent models, so the baseline needs checking in the paper.
+- Source: arXiv (2610.20927), found via web search; numbers from a secondary write-up (aiweekly.co)
+
+### [AGL-SKILL: Coding Harnesses as Agentic Optimizers](https://arxiv.org/abs/2611.31794)
+- Status: proposed — awaiting review
+- Claim: A stock coding agent given only a metric and no optimization guidance beats the strongest published skill-optimization method on all five benchmarks, across every harness and budget tested; harness choice, added skills and budget size matter little, with most differences inside run-to-run variance.
+- Why it matters: A "the elaborate method is unnecessary" result, the same shape as this repo's three harness rows (structure costs tokens and buys nothing). It also bears on the queued self-improving-harness items (Self-Harness, HarnessDev, TTHE): if an unguided agent matches them, they need a stronger baseline.
+- Testability: Feasible as a reduced version. Take one small tool-use suite, have Haiku 4.5 / Sonnet 4.6 edit a skill file against a held-out metric with and without an optimizer scaffold, 3+ seeds each. API only. Rough cost: $10-25; the optimization loop is the expensive part and could exceed the budget if not capped.
+- Source: arXiv (2611.31794, ~2026-11-24), found via web search; conclusion snippet only
+
+### [MCPHallu: Benchmarking Reasoning, Execution, and Memory Hallucinations in MCP Agents](https://arxiv.org/abs/2611.07689)
+- Status: proposed — awaiting review
+- Claim: On 358 tasks over 36 production MCP servers (302 tools), 14 frontier models average 0.642 (best 0.728) across 5,012 trajectories; failures split into reasoning, execution and memory hallucinations that aggregate task-success scores hide.
+- Why it matters: An MCP benchmark with released code ([J1zz/mcp_hallu](https://github.com/J1zz/mcp_hallu), MIT, built on MCP-Atlas) and a failure taxonomy rather than one success number. Checkable question: do Haiku-class models fail in the same categories, and does the ranking hold on a subset?
+- Testability: Partly. The full 36-server containerized run is heavy (Docker, many server credentials). A 30-50 task subset on servers that need no keys, with Haiku 4.5, is plausible on a Mac. Rough cost: $8-20 in API calls plus setup time. Running it means installing third-party MCP servers, which is your call.
+- Source: arXiv (2611.07689, 2026-11-05) / NeurIPS 2026 poster, found via web search; abstract-level
+
+### [Doc2Harness: Benchmarking LLMs on Long-Horizon Harness Engineering of Coding Agents](https://arxiv.org/abs/2610.20344)
+- Status: proposed — awaiting review
+- Claim: Given an interface-only skeleton and a development document, 19 models each build a full coding-agent harness that is then scored deterministically against a scripted mock model; the best reaches 53.05% of 328 test cases, with failures concentrated where cross-cutting functionality spans modules.
+- Why it matters: Scoring uses a mock model, so evaluation is deterministic and costs nothing in model calls; only the build step spends tokens. That makes it an unusually cheap harness benchmark to check. Code: [YuyaoGe/doc2harness](https://github.com/YuyaoGe/doc2harness).
+- Testability: Yes. Build a harness with Haiku 4.5 and Sonnet 4.6 (3 builds each, as in the paper) and run the released test suite in local containers. No GPU. Rough cost: $10-25, dominated by the long build sessions; Sonnet builds may need a token cap.
+- Source: arXiv (2610.20344), found via web search; abstract-level plus the repo wiki
+
+### [Securing and Auditing Long-Horizon LLM Agents: State-Transfer Auditing and Controls in the Agent Harness](https://arxiv.org/abs/2611.23346)
+- Status: proposed — awaiting review
+- Claim: Proposes auditing every state transfer in the harness layer (tool calls, prompt assembly, memory writes); notes that with the model held fixed, coding harnesses differ by up to 40x in tokens per solved task (unclear from the snippet whether that figure is measured or cited).
+- Why it matters: The 40x tokens-per-solved-task spread is the same quantity this repo has measured three times (1.7-8.3x on its own harnesses). The audit layer adds a second question: what does logging every state transfer cost in tokens and latency?
+- Testability: Feasible as a reduced version. Add a state-transfer audit log to the existing db-harness experiment and measure overhead and whether it catches injected bad transfers, on Haiku 4.5. API only. Rough cost: $5-15. Lower confidence: only a snippet was read.
+- Source: arXiv (2611.23346, 2026-11-17), found via web search; snippet only
+
+### [Understanding KV Residency in Production-Scale Agentic LLM Workloads](https://arxiv.org/abs/2610.22863)
+- Status: proposed — awaiting review
+- Claim: Across four Microsoft M365 production traces, three agentic workloads reach aggregate KV reuse of 0.50-0.80 against 0.27 for chat; memory capacity and deployment placement determine how long KV state stays resident.
+- Why it matters: Production numbers behind the cache-reuse assumption that the TokenPilot row and the queued KV-cache items rest on. Related work disagrees on the cost of retention (a NeurIPS 2026 paper reports retained idle KV cutting goodput by 41%), so the reuse-vs-retention trade-off is open.
+- Testability: Limited. The traces are probably not public (unconfirmed). A proxy is possible: replay this repo's own agent traces against the API and measure cached-token fraction by turn gap, which costs $2-8 and needs no GPU, but it tests provider prompt caching, not GPU KV residency. A real replication needs vLLM on a rented GPU ($15-25 on Modal) and a public trace.
+- Source: arXiv (2610.22863), found via web search; snippet only
