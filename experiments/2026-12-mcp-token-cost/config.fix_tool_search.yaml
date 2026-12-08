@@ -1,0 +1,18 @@
+# PART 2 — FIX 1: Tool Search (lazy loading).
+# Identical to config.fix_baseline.yaml except `arm`. The 115 tools are marked
+# defer_loading=true and a tool-search tool is added; the model loads a tool's full
+# definition only when it searches for it.
+
+entrypoint: fixes_intervention.py
+
+compute:
+  backend: local
+
+seeds: [0, 1, 2, 3, 4]
+
+arm: tool_search        # <-- the only field that differs from the baseline
+
+model: claude-haiku-5-5
+max_tokens: 64
+prompt: "Reply with exactly the single word: READY. Do not use any tools."
+tools_file: tools_raw.json

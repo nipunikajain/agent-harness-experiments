@@ -1,0 +1,21 @@
+# PART 2 — FIX 2: Code Execution (programmatic tool calling).
+# Identical to config.fix_baseline.yaml except `arm`. A code-execution tool is added and the
+# 115 tools are marked callable from code.
+#
+# Note: this is the raw Messages API version, which is what works with locally-run MCP
+# servers. Anthropic's quoted ~98% saving is for a different, hosted setup (MCP connector +
+# managed sandbox) that only attaches to URL-hosted servers. See notes.md.
+
+entrypoint: fixes_intervention.py
+
+compute:
+  backend: local
+
+seeds: [0, 1, 2, 3, 4]
+
+arm: code_exec          # <-- the only field that differs from the baseline
+
+model: claude-haiku-5-5
+max_tokens: 64
+prompt: "Reply with exactly the single word: READY. Do not use any tools."
+tools_file: tools_raw.json

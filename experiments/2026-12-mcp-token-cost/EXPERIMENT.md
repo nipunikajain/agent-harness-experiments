@@ -1,383 +1,300 @@
-# Experiment: How Much Context Do MCP Servers Actually Cost?
+# MCP tools eat your context before you type a word — how much, and what fixes it
 
-A full, self-contained record of the replication — what the claim was, how it was tested,
-what was used, what was found, and how to reproduce it exactly.
-
-- **Paper under test:** *"How Much Context Do MCP Servers Actually Cost? We Measured 38,900
-  Tokens"* — Decoding AI, Towards AI, published 2026-09-07, measured 2026-09-03.
-- **This replication:** measured **2026-12-08** (≈3 months later) on today's server versions.
-- **Verdict:** ✅ **Replicates (directional + structural).** Core finding holds; the headline
-  total is actually a bit *higher* now; one sub-claim ("one server = 45%") has softened.
-- **Cost of running this:** **$0** — no GPU, no paid API, no rented compute.
+One experiment, one story: **the problem → how big it is → what it costs you → how it can be
+solved → which solutions actually work when tested.** Written in plain language; technical
+words are explained where they first appear.
 
 ---
 
-## 1. At a glance
+## In one paragraph
 
-| | Paper (2026-09-03) | This replication (2026-12-08) |
+When an AI assistant is connected to several MCP servers (plug-ins that give it tools like
+"search Notion" or "query a database"), every server loads the full description of every tool
+into the AI's memory up front — whether or not the tools get used. We connected 9 common
+servers (115 tools) and measured it: **67,408 tokens** are spent before the first message,
+about **a third of a 200,000-token memory**. Then we tested the fixes on a live model.
+**Tool Search cut it to 701 tokens (−99%)**. **Code Execution cut it to 29,635 (−56%)**.
+Both add a fraction of a second per request.
+
+## Quick facts
+
+| | |
+|---|---|
+| Setup | 9 MCP servers, 115 tools, all loaded |
+| The problem, measured | **67,408 tokens** used before message #1 (Claude Haiku 5.5, real billing) |
+| Share of a 200k memory | **~34%** |
+| Fix 1: Tool Search | **701 tokens (−99.0%)**, +0.27 s per request |
+| Fix 2: Code Execution | **29,635 tokens (−56.0%)**, +0.78 s per request |
+| Fix 3: disconnect one unused server | **−40%** from removing Notion alone |
+| Repeats | 3–5 per measurement; token counts identical every time |
+| Total spend | about **$0.06** |
+| Date | 8 December 2026 |
+
+---
+
+## 1. The problem
+
+A few terms first:
+
+- **MCP server** — a plug-in that gives an AI assistant tools. One server usually offers many
+  tools ("create page", "delete row", …).
+- **Tool definition** — the text that describes one tool to the AI: its name, a short
+  description, and a detailed specification of every input it accepts (the **schema**).
+- **Token** — the unit AI models count text in, roughly ¾ of a word. You are billed per token,
+  and the model's memory is limited in tokens.
+- **Context window** — the model's working memory. 200,000 tokens is a common size.
+
+The problem: **when you connect MCP servers, every tool definition from every server is loaded
+into the context window at the start, and stays there for every message.** It happens whether
+you use one tool or none. Nothing on screen shows you how much space this takes.
+
+## 2. How big is it? We measured.
+
+We started all 9 servers, asked each one for its tool list, and counted.
+
+```
+Tokens per server (standard o200k token counter)
+
+Notion              █████████████████████████████████████████████████  17,476   24 tools
+MongoDB             ██████████████████████████████████                 12,095   25 tools
+Playwright          █████████████                                        4,572   25 tools
+Filesystem          ████████                                             2,853   14 tools
+Memory              ███████                                              2,430    9 tools
+Everything          █████                                                1,710   13 tools
+Context7            ████                                                 1,304    2 tools
+SequentialThinking  ███                                                  1,002    1 tool
+Exa                 █                                                      497    2 tools
+                                                                        ───────
+                                                             TOTAL       43,939  115 tools
+```
+
+We counted two ways, and both numbers matter:
+
+| How we counted | Result | What it means |
 |---|---|---|
-| Servers probed / booted | 9 / 9 | 9 / 9 |
-| Tools | 116 | 115 |
-| **Total tokens (o200k_base)** | **38,900** | **43,939** |
-| **Share of a 200k window** | **19.4%** | **21.97%** |
-| Dominated by | JSON Schema, not descriptions | JSON Schema (72%) vs desc (8%) |
-| Biggest single server | Notion, 45.0% | Notion, 39.8% |
-| Exact tool-name collisions | 0 | 0 |
-| Drop Notion → total | 21,400 (10.7%) | 26,463 (13.2%) |
-| Variance across repeats | (not reported) | **0** (deterministic) |
+| Standard token counter (o200k, the GPT-family one) on the raw tool text | **43,939** | Good for comparing servers with each other |
+| What Claude actually bills when the same 115 tools are sent to it | **67,408** | The real cost on Claude — **53% higher** |
 
----
+The second number is the one you pay. Claude splits text into tokens differently, and the API
+adds some packaging around each tool.
 
-## 2. The problem (plain words)
-
-When you connect an **MCP server** (Model Context Protocol — the plug-in standard that gives an
-AI agent tools like "search Notion" or "query MongoDB") to an agent, the server hands the model
-a **list of every tool it offers**, including the full specification of each tool's arguments.
-The model has to **re-read that entire list on every turn**, before the user has said anything.
-
-That text is invisible in normal use and nobody measures it. The question the paper asked, and
-this experiment re-asks, is simply: **how many tokens is it, really?**
-
-## 3. The impact (why it matters)
-
-- **Context:** those tokens are permanently subtracted from the usable context window. At
-  ~44k tokens that is ~22% of a 200k window *gone before the conversation starts* — 44k tokens
-  of conversation history you can no longer keep.
-- **Money:** on an uncached call you pay for that block **every single turn**, whether or not
-  any tool is used. (See the money math in the Appendix.)
-- **Invisibility:** no dashboard shows it. It arrives when someone adds a server and nobody
-  revisits it — and, as this replication shows, it **grows silently** when servers update.
-
-## 4. What "replicate" meant here
-
-The number is explicitly stamped to a date and to specific server versions the authors could
-not pin (they used `npx`, which resolves "latest"). Three months on, those versions have moved.
-So the bar for this replication (agreed up front) was **directional + report drift**:
-
-> Reproduce the *method* faithfully on today's servers, report our fresh numbers, and judge the
-> paper on its **invariant structural claims** — not on hitting 38,900 exactly.
-
-The invariant claims tested: (a) tool definitions cost tens of thousands of tokens; (b) the cost
-is dominated by JSON Schema, not descriptions; (c) cost is concentrated in a few servers;
-(d) tool *count* poorly predicts cost; (e) zero exact name collisions but heavy semantic overlap.
-
----
-
-## 5. How the experiment is built (architecture)
-
-### 5.1 Pipeline
-
-```mermaid
-flowchart LR
-    A[config.yaml<br/>9 servers, o200k_base,<br/>200k window] --> B[shared/runner.py<br/>runs 3 seeds,<br/>logs provenance]
-    B --> C[intervention.py<br/>run config, seed]
-    C -->|spawns, once per seed| D[probe.js]
-    D -->|stdio JSON-RPC| E[(9 MCP servers<br/>via npx)]
-    E -->|tools/list response| D
-    D -->|encode with o200k_base| F[token counts<br/>total / schema / desc]
-    F --> G[results/*.json<br/>manifest + per-seed + detail]
-    B --> H[mean ± std table<br/>to stdout]
-```
-
-The single reusable piece is `shared/runner.py` (already in the repo): it runs any experiment's
-`run(config, seed)` entrypoint across seeds and records everything needed to reproduce the run
-(git commit, full `pip freeze`, Python version, platform, resolved config, the seeds). This
-experiment only contributes the **swappable component** (`probe.js`) and its config.
-
-### 5.2 What one measurement does (per server)
-
-```mermaid
-sequenceDiagram
-    participant P as probe.js
-    participant S as MCP server (npx child process)
-    P->>S: spawn over stdio
-    P->>S: initialize (handshake)
-    S-->>P: serverInfo {name, version}
-    P->>S: tools/list
-    S-->>P: [ {name, description, inputSchema}, ... ]
-    P->>P: encode(JSON.stringify(tools)) with o200k_base
-    P->>P: per tool: encode(description), encode(JSON.stringify(inputSchema))
-    P->>S: close (kill child)
-```
-
-### 5.3 Where the tokens go (this run)
+Three things the measurement showed:
 
 ```mermaid
 pie showData
-    title 43,939 tokens by kind
-    "JSON Schema (argument specs)" : 72.0
-    "JSON structure + tool names" : 19.6
-    "Descriptions (model reads these)" : 8.4
+    title What the tool-definition text is made of
+    "Input specifications (schema)" : 72.0
+    "Punctuation and tool names" : 19.6
+    "Human-readable descriptions" : 8.4
 ```
 
----
+- **Most of it is schema.** 72% is machine-readable input specifications; only 8% is the
+  descriptions.
+- **A few servers dominate.** Notion and MongoDB together are two-thirds of the total.
+- **Number of tools doesn't predict cost.** Exa's 2 tools cost half of SequentialThinking's 1.
 
-## 6. Requirements & environment
+## 3. The impact
 
-### 6.1 Hardware / OS
+**Memory.** 67,408 tokens is about 34% of a 200,000-token context window, gone before the
+conversation starts. That space can't hold your documents, code, or chat history.
 
-- Apple Silicon Mac, **macOS 15.5 (arm64)**.
-- **No GPU used.** This is a pure measurement — no model inference, no training.
+**Money.** Unless caching is on, those tokens are billed again on every message:
 
-### 6.2 Runtimes & packages (exact versions used)
-
-| Component | Version | Role |
+| Model (price per 1M input tokens) | Per message | 250 messages/day for a month |
 |---|---|---|
-| Node.js | v22.12.0 | runs `probe.js` |
-| `@modelcontextprotocol/sdk` | 1.32.2 | MCP stdio client (handshake + `tools/list`) |
-| `gpt-tokenizer` | 2.9.0 | o200k_base tokenizer (same package the paper used) |
-| Python | 3.11.0 | runs the shared runner + `intervention.py` |
-| `pyyaml` | (repo pin) | reads config |
-| `tiktoken` | 0.8.0 | **validation only** — independent o200k_base cross-check |
-| `npx` (npm) | 10.9.0 | resolves + launches each MCP server at "latest" |
+| Haiku 5.5 ($0.10) | $0.007 | ~$51 |
+| Sonnet 5.5 ($2) | $0.13 | ~$1,010 |
+| Opus 5.5 ($4) | $0.27 | ~$2,020 |
 
-- **Network:** required, to let `npx` download each server package and `gpt-tokenizer` (ships
-  the encoding inline; no runtime network fetch — deliberately, since the paper noted `tiktoken`
-  can silently fail when its encoding download is blocked).
-- **Credentials:** none. All 9 servers list their tools without secrets. Servers that *require*
-  credentials just to list (the paper lost Sentry/Stripe/Supabase this way) would be recorded as
-  failures and contribute 0 — none did here.
+*(List prices, no caching. We measured the 67,408 on Haiku 5.5; the other rows assume the same
+count.)*
 
-### 6.3 The 9 servers probed
+**How often it happens:**
 
-Versions are whatever `npx` resolved on 2026-12-08 (unpinned, matching the paper's method). The
-probe records each server's `serverInfo.version` so drift is always visible.
+| When | What happens |
+|---|---|
+| Every message | All tool definitions are sent and billed again |
+| Every new conversation | They are loaded fresh before your first word |
+| Every server update | The size can change without anyone noticing. A published measurement of these same servers from September had MongoDB at 7,926 tokens; ours is 12,095 |
 
-| Server | Launch command | Resolved version | Tools | Tokens |
+## 4. How it can be solved
+
+There are four ideas. The first two change *how* tools are loaded; the last two are simpler.
+
+| Solution | The idea |
+|---|---|
+| **Tool Search** | Don't load the definitions. Give the model a search tool; it looks up and loads a tool's definition only when it needs that tool. |
+| **Code Execution** | Give the model a "run code" tool and let it call the other tools from code it writes, instead of one definition-heavy call at a time. |
+| **Disconnect what you don't use** | Fewer servers connected, fewer definitions loaded. |
+| **Prompt caching** | The provider remembers the unchanged definitions so you aren't billed full price each message. Lowers the bill, but the definitions still fill the memory. |
+
+Two products are built on the same ideas and were **not tested here** because they can't be
+run outside their own platforms: Cloudflare's "Code Mode" (code execution; Cloudflare reports
+−99.9%) and Cursor's "dynamic context discovery" (search; Cursor reports −46.9%). Those are the
+vendors' own figures.
+
+## 5. Testing the solutions
+
+We sent the same 115 tool definitions to a live model (Claude Haiku 5.5) three ways and read
+the token count off the bill. Only one thing changed between runs: how the tools were handed
+over. The request itself was a trivial one that needs no tool ("reply READY"), so everything
+measured is overhead from the tool definitions.
+
+```
+Tokens used before the first message (lower is better)
+
+No fix            ████████████████████████████████████████████████  67,408
+Code Execution    █████████████████████                             29,635   −56%
+Tool Search       ▌                                                    701   −99%
+```
+
+| Solution | Tokens before message #1 | Saved | Response time | Tested how |
 |---|---|---|---|---|
-| filesystem | `npx -y @modelcontextprotocol/server-filesystem {{TMPDIR}}` | 1.0.0 | 14 | 2,853 |
-| memory | `npx -y @modelcontextprotocol/server-memory` | 1.0.0 | 9 | 2,430 |
-| sequentialthinking | `npx -y @modelcontextprotocol/server-sequential-thinking` | 1.0.0 | 1 | 1,002 |
-| everything | `npx -y @modelcontextprotocol/server-everything` | 1.0.0 | 13 | 1,710 |
-| playwright | `npx -y @playwright/mcp@latest` | 1.66.0-alpha-2026-11-18 | 25 | 4,572 |
-| notion | `npx -y @notionhq/notion-mcp-server` | 1.0.0 | 24 | 17,476 |
-| mongodb | `npx -y mongodb-mcp-server` | 1.12.0 | 25 | 12,095 |
-| context7 | `npx -y @upstash/context7-mcp` | 4.9.7 | 2 | 1,304 |
-| exa | `npx -y exa-mcp-server` | 3.5.1 | 2 | 497 |
+| No fix (baseline) | **67,408** | — | 0.92 s | live model, 5 runs |
+| **Tool Search** | **701** | **−99.0%** | 1.19 s (+0.27 s) | live model, 5 runs |
+| **Code Execution** | **29,635** | **−56.0%** | 1.70 s (+0.78 s) | live model, 5 runs |
+| **Disconnect Notion** | 26,463 of 43,939 | **−39.8%** | not measured | token counter, 3 runs |
+| Prompt caching | unchanged | 0% of memory | not measured | not tested |
+| Cloudflare Code Mode | — | −99.9% (vendor's figure) | — | not tested |
+| Cursor dynamic discovery | — | −46.9% (vendor's figure) | — | not tested |
 
-(`{{TMPDIR}}` is substituted at runtime with the OS temp dir — the filesystem server needs an
-allowed directory argument but its tool list does not depend on which one.)
+Token counts were identical on every repeat. Response times varied a little between runs
+(±0.07 s to ±0.35 s). Every run with a fix was slower than every run without one; the two
+fixes' times overlapped each other, so "Code Execution is slower than Tool Search" is a
+tendency in 5 runs, not a firm result.
 
----
+**What the results say:**
 
-## 7. Method, step by step
+1. **Tool Search removes almost all of it.** 67,408 → 701. The definitions really are kept out
+   of memory until needed.
+2. **Code Execution removes about half.** 67,408 → 29,635. Anthropic quotes about −98% for code
+   execution, but that figure is for a hosted setup that only works with web-hosted MCP
+   servers. Ours run locally, so we tested the version that works locally, and it gives −56%.
+3. **Disconnecting one heavy server is a big, free win.** Removing Notion alone takes out 40%.
+4. **Each fix costs a little time.** A quarter of a second for Tool Search, three-quarters for
+   Code Execution, on this trivial request.
 
-1. **Build the server spec** from `config.yaml` (optionally dropping servers named in
-   `drop_servers`).
-2. For each server: **spawn** it over stdio via `npx`, complete the MCP **`initialize`**
-   handshake, and record its `serverInfo.version`.
-3. Send **`tools/list`** and capture the returned tools array verbatim. A server that does not
-   finish within `per_server_timeout_sec` (60 s) is recorded as **failed** (0 tokens, counted
-   in `n_servers_failed`), exactly as the paper dropped the three that needed credentials.
-4. **Count tokens** with the `o200k_base` encoding (GPT-4o/5 family), identically to the paper:
-   ```js
-   total   = encode(JSON.stringify(tools)).length;          // the whole array, verbatim
-   descTok = Σ encode(tool.description || '');               // per tool
-   schema  = Σ encode(JSON.stringify(tool.inputSchema||{})); // per tool
-   ```
-   (`schema` + `desc` do **not** sum to `total`; the remainder is JSON punctuation + tool names.)
-5. **Aggregate:** total across booted servers, per-server totals, schema/description fractions,
-   per-tool median & max, top-1 / top-3 server shares, exact name collisions, and substring
-   counts for `get`/`list`/`search`/`create`.
-6. **Repeat** for seeds 0, 1, 2 — each seed re-spawns and re-probes every server from scratch.
-7. The runner writes a timestamped **manifest** (provenance) and **results** JSON, a per-seed
-   **detail** JSON (versions, per-tool breakdown, collisions, errors), and prints a mean±std
-   table.
+## 6. What to do about it
 
-### 7.1 Experiment design — the controlled comparison
+| Your situation | Do this |
+|---|---|
+| Many MCP servers connected | Turn on **Tool Search**. It recovered 99% of the lost memory here. |
+| A server you rarely use | **Disconnect it.** Costs nothing. |
+| Bill is the main concern | Turn on **prompt caching** as well. |
+| Only a handful of small tools | Leave it. The overhead is small and the fixes add delay. |
 
-The shared harness is built around a **single variable** between a baseline and an intervention
-config. Here:
+## 7. How the experiment was run
 
-- **Baseline** (`config.yaml`): all 9 servers. `drop_servers: []`.
-- **Intervention** (`config.intervention.yaml`): identical except `drop_servers: ["notion"]`.
-
-The *only* field that differs is `drop_servers`, so the difference in total tokens is
-attributable to Notion alone — a direct test of the paper's "drop Notion → 21,400" lever.
-
-### 7.2 On "seeds" and determinism
-
-Token counts of fixed JSON are **deterministic**, so across seeds we *expect* std ≈ 0. The three
-"seeds" are therefore **independent repeats** that (a) prove the measurement is reproducible and
-(b) would catch any server-boot flakiness — they are not averaging random noise. Observed std was
-exactly **0** in both arms.
-
-### 7.3 How to run it
-
-```bash
-# from the repo root (ml-experiments/)
-cd experiments/2026-12-mcp-token-cost && npm install && cd -   # one-time: Node deps
-
-# baseline (all 9 servers)
-python -m shared.runner --experiment experiments/2026-12-mcp-token-cost
-
-# intervention (drop Notion)
-python -m shared.runner --experiment experiments/2026-12-mcp-token-cost --config config.intervention.yaml
+```mermaid
+flowchart TB
+    A["Start 9 MCP servers<br/>ask each: 'what tools do you offer?'"] --> B["115 tool definitions"]
+    B --> C["Part 1: count the tokens<br/>43,939 (token counter)"]
+    C --> C2["Repeat with Notion removed<br/>26,463"]
+    B --> D["Part 2: send them to a live model, 3 ways"]
+    D --> E["No fix: 67,408"]
+    D --> F["Tool Search: 701"]
+    D --> G["Code Execution: 29,635"]
 ```
 
----
+**Part 1 — measure the problem** (no AI model needed, costs nothing)
 
-## 8. Results
+1. Start each of the 9 servers and do the standard MCP handshake.
+2. Ask each for its tool list and save the answer exactly as received.
+3. Count the tokens. Repeat 3 times; the count was identical each time.
+4. Run again with Notion removed, changing nothing else.
 
-Both arms were **perfectly deterministic**: std = 0 across seeds 0/1/2, with 0 boot failures.
-The differences from the paper are therefore **version drift, not noise** — there is no
-distribution to overlap.
+**Part 2 — test the fixes** (live model, about $0.06)
 
-### 8.1 Per-server token cost (baseline)
+1. Take the same 115 tool definitions from Part 1.
+2. Send them to Claude Haiku 5.5 with a trivial request, three ways: as-is, with Tool Search,
+   with Code Execution.
+3. Read the token count and response time from each reply.
+4. Repeat each 5 times.
 
-```
-Notion              █████████████████████████████████████████████████  17,476  (24 tools)
-MongoDB             ██████████████████████████████████                 12,095  (25 tools)
-Playwright          █████████████                                        4,572  (25 tools)
-Filesystem          ████████                                             2,853  (14 tools)
-Memory              ███████                                              2,430  ( 9 tools)
-Everything          █████                                                1,710  (13 tools)
-Context7            ████                                                 1,304  ( 2 tools)
-SequentialThinking  ███                                                  1,002  ( 1 tool )
-Exa                 █                                                      497  ( 2 tools)
-                                                                        ───────
-                                                            TOTAL        43,939  (115 tools)
-```
+**The 9 servers** (latest versions on 8 Dec 2026): filesystem 1.0.0, memory 1.0.0,
+sequentialthinking 1.0.0, everything 1.0.0, playwright 1.66.0-alpha, notion 1.0.0,
+mongodb 1.12.0, context7 4.9.7, exa 3.5.1.
 
-### 8.2 Ours vs paper, per server
+## 8. How we checked the numbers
 
-| Server | Paper tools / tok | Ours tools / tok | schema% / desc% (ours) |
-|---|---|---|---|
-| filesystem | 14 / 2,823 | 14 / 2,853 | 27.3 / 26.4 |
-| memory | 9 / 2,378 | 9 / 2,430 | 29.0 / 5.7 |
-| sequentialthinking | 1 / 1,003 | 1 / 1,002 | 26.8 / 56.5 |
-| everything | 13 / 1,708 | 13 / 1,710 | 41.4 / 12.2 |
-| playwright | 24 / 4,024 | 25 / 4,572 | 71.0 / 8.6 |
-| **notion** | **24 / 17,500** | **24 / 17,476** | **93.6 / 2.5** |
-| mongodb | 27 / 7,926 | 25 / 12,095 | 73.0 / 3.5 |
-| context7 | 2 / 1,052 | 2 / 1,304 | 42.5 / 46.3 |
-| exa | 2 / 486 | 2 / 497 | 41.4 / 34.0 |
+- **Second token counter.** Recounting with OpenAI's own `tiktoken` matched exactly on Notion
+  (17,476) and within 0.08% on MongoDB.
+- **Independent arithmetic check.** A separate AI reviewer recomputed every Part 1 total and
+  percentage from the raw data; no errors.
+- **Same tools in both parts.** The tool definitions were captured again for Part 2 and came
+  to the same 43,939 tokens across the same 115 tools.
+- **One-call trial first.** Each fix was tried with a single call before the full run.
 
-### 8.3 Structural claims
+## 9. Limits
 
-| Claim | Paper | Ours | Holds? |
-|---|---|---|---|
-| Total is tens of thousands of tokens | 38,900 | 43,939 | ✅ (higher) |
-| Schema ≫ description | Notion 93.6% / 2.5% | 72% / 8% overall; Notion **93.6% / 2.5%** | ✅ (Notion exact) |
-| Cost concentrated in few servers | top-1 45%, top-3 76% | top-1 40%, top-3 78% | ✅ (top-1 softened) |
-| Tool count poorly predicts cost | MongoDB >tools, <cost than Notion | same pattern; Exa 2 tools < SeqThinking 1 tool | ✅ |
-| Zero exact name collisions | 0 | 0 | ✅ |
-| Semantic overlap (get/list/search/create) | 12 / 8 / 6 / 7 | 12 / 7 / 6 / 7 | ✅ |
-| Heaviest single tool | Notion `API-update-page-markdown` 1,282 | MongoDB `explain` **2,055** | changed (heavier) |
-| Median tool | 215 | 227 | ✅ |
+- **Response time was measured on a trivial request.** It shows per-request overhead, not how
+  the fixes behave on a long task where the model actually searches for and calls tools. With
+  Tool Search the model would load some definitions back in as it works, so the real saving on
+  a working task will be below 99%. That end-to-end test has not been run yet.
+- **Tool definitions only.** MCP servers can also add "resources" and "prompts", so the true
+  overhead is at least this much.
+- **One model, one day.** Haiku 5.5 on 8 Dec 2026. Other models count tokens a little
+  differently, and server updates will move the numbers.
+- **Servers that need no login.** All 9 list their tools without credentials, which leans
+  toward smaller servers.
+- **Caching and the two vendor products were not tested.**
 
-### 8.4 Intervention — drop Notion
-
-| | Tokens | % of 200k | Servers | Tools |
-|---|---|---|---|---|
-| Baseline (all 9) | 43,939 | 21.97% | 9 | 115 |
-| Drop Notion | 26,463 | 13.23% | 8 | 91 |
-| Difference | −17,476 | −8.74 pts | −1 | −24 |
-
-`43,939 − 17,476 = 26,463` exactly — confirming the single-variable design and reproducing the
-paper's "removing one server cuts ~17.5k tokens" lever (paper: 38,900 → 21,400, i.e. −17,500).
-
----
-
-## 9. Validity checks
-
-Two independent checks, both run and both passing:
-
-### 9.1 Cross-tokenizer (is the number a library artifact?)
-
-The same captured JSON was re-counted with canonical Python `tiktoken` o200k_base:
-
-| Server | `gpt-tokenizer` (used) | `tiktoken` (canonical) | Agreement |
-|---|---|---|---|
-| notion | 17,476 | 17,476 | **exact** |
-| mongodb | 12,095 | 12,085 | within 10 tok (0.08%) |
-
-> Note on serialization: Python's default `json.dumps` inserts spaces after `,`/`:` and inflates
-> the count ~25% (notion → 21,913). The correct comparison is the no-whitespace `JSON.stringify`
-> wire form — which both the paper and this experiment count. This incidentally shows how much
-> serialization choices alone move the number.
-
-### 9.2 Independent code/math audit
-
-A separate agent recomputed, directly from the raw detail JSON: total = Σ per-server; the
-schema/desc fractions; median & heaviest tool; failure accounting; and the drop-Notion
-arithmetic. **All checks passed; no correctness defect.** It also noted the substring counter is
-substring- not word-based (`.includes`) — which matches the paper's own wording ("names
-*contain* 'get'"), and all 12 "get" hits here are genuine.
-
----
-
-## 10. Verdict
-
-**✅ Replicates (directional + structural). The headline integer runs a bit HIGHER today, and
-the "one server = 45%" framing has softened — but no claim was contradicted.**
-
-- The core mechanism — an **invisible, schema-dominated, few-servers-concentrated preamble** —
-  reproduces cleanly.
-- The paper's star exhibit, **Notion, is near-frozen**: same 24 tools, 17,476 vs 17,500 tokens,
-  and the **93.6% schema / 2.5% description split to the decimal**, three months on.
-- The one real drift: **MongoDB's per-tool schemas roughly doubled** (7,926 → 12,095) for about
-  the same number of tools, pushing the total +13% and diluting Notion's share from 45% to 40%.
-  The heaviest single tool is now MongoDB's `explain`, not a Notion tool.
-
-The deeper lesson is sharper than "audit your servers": this cost **moves under you between
-versions, silently**, and nothing surfaces it.
-
----
-
-## 11. Caveats — what this does NOT show
-
-- **Tool definitions only.** MCP servers also expose *resources* and *prompts*, which add more.
-  This is a floor, not a ceiling (same scope as the paper).
-- **Uncached, list price.** Prompt caching makes a stable preamble near-free and is the right
-  mitigation; caching was not measured. The dollar figures are worst-case.
-- **o200k_base is the GPT family.** Claude/Gemini tokenize a few % differently; the *ratios*
-  between servers hold. The tiktoken cross-check validates the o200k_base number itself.
-- **Credential-free servers only.** The 9 that boot without secrets are biased toward smaller
-  servers (same bias the paper acknowledged).
-- **Versions are 2026-12-08's.** They differ from the paper's 2026-09-03 set — and that
-  difference is exactly what moved the total.
-
----
-
-## 12. File manifest
+## 10. Files and how to reproduce
 
 ```
 experiments/2026-12-mcp-token-cost/
-├── EXPERIMENT.md            # this document
-├── notes.md                 # condensed lab notes + draft post
-├── config.yaml              # BASELINE: 9 servers, drop_servers: []
-├── config.intervention.yaml # INTERVENTION: identical but drop_servers: ["notion"]
-├── probe.js                 # the swappable component: stdio MCP client + o200k_base counter
-├── intervention.py          # run(config, seed) entrypoint the shared runner calls
-├── package.json             # Node deps (@modelcontextprotocol/sdk, gpt-tokenizer)
-├── results/                 # timestamped manifests, per-seed results, detail JSONs, run logs
-├── captures/     (gitignored) # per-run spec + tool-name captures
-└── node_modules/ (gitignored) # installed Node deps
+├── EXPERIMENT.md              ← this document
+├── notes.md                   ← technical lab notes
+│
+│   Part 1 — measure the problem
+├── probe.js                   ← starts servers, collects tool lists, counts tokens
+├── intervention.py            ← runs probe.js under the shared test runner
+├── config.yaml                ← all 9 servers
+├── config.intervention.yaml   ← same, with Notion removed
+├── package.json               ← Node libraries probe.js needs
+│
+│   Part 2 — test the fixes
+├── dump_tools.mjs             ← saves the full tool definitions to tools_raw.json
+├── tools_raw.json             ← the 115 tool definitions
+├── measure_fixes.py           ← sends them to the model three ways
+├── fixes_intervention.py      ← runs one fix under the shared test runner
+├── config.fix_baseline.yaml   ← no fix
+├── config.fix_tool_search.yaml
+├── config.fix_code_exec.yaml
+│
+└── results/                   ← saved numbers and run details for every run
 ```
 
-Reusable harness imported (not copied): `shared/runner.py`, `shared/modal_runner.py`,
-`shared/seeds.py`.
+Part 1 (free; needs Node 22, Python 3.11, internet):
 
-## 13. Reproducibility / provenance
+```bash
+cd experiments/2026-12-mcp-token-cost && npm install && cd -
+```
 
-Every run writes `results/manifest_<timestamp>.json` with the git commit (+ dirty flag), full
-`pip freeze`, Python version, platform, the resolved config, and the seeds. Per-server resolved
-versions live in `results/detail_<arm>_seed<N>_<timestamp>.json`. Re-running on the same server
-versions reproduces the numbers to the token; re-running later will drift as `npx` resolves newer
-versions — which is the point.
+```bash
+python -m shared.runner --experiment experiments/2026-12-mcp-token-cost
+```
 
-## 14. Appendix — the money math (reproducing the paper's framing)
+```bash
+python -m shared.runner --experiment experiments/2026-12-mcp-token-cost --config config.intervention.yaml
+```
 
-At the paper's quoted Gemini 3.8 Flash rate of **$0.75 per million input tokens** (introductory,
-through 2026-12-31):
+Part 2 (needs an Anthropic API key in `ANTHROPIC_API_KEY`; a few cents in total):
 
-| | Paper (38,900 tok) | Ours (43,939 tok) |
-|---|---|---|
-| Per uncached turn | $0.0292 | $0.0330 |
-| Per 1,000 turns | $29.18 | $32.95 |
-| 1,000 turns/day for a month | $875 | $989 |
-| After rate doubles to $1.50/M (2027-01-01) | $1,751/mo | $1,978/mo |
+```bash
+python -m shared.runner --experiment experiments/2026-12-mcp-token-cost --config config.fix_baseline.yaml
+```
 
-Prompt caching collapses these to near-zero for a stable prefix — but only if someone has looked
-at the prefix at least once. This experiment is that look.
+```bash
+python -m shared.runner --experiment experiments/2026-12-mcp-token-cost --config config.fix_tool_search.yaml
+```
+
+```bash
+python -m shared.runner --experiment experiments/2026-12-mcp-token-cost --config config.fix_code_exec.yaml
+```
+
+---
+
+*Background: this cost was first written up by Decoding AI on Towards AI (September 2026),
+which counted 38,900 tokens for a similar set of 9 servers. Our Part 1 repeated that
+measurement three months later and got 43,939.*

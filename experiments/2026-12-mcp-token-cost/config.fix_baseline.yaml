@@ -1,0 +1,25 @@
+# PART 2 — testing the fixes on a live model. BASELINE (no fix).
+#
+# The three config.fix_*.yaml files differ in EXACTLY ONE field — `arm` (how the 115 tool
+# definitions are handed to the model). Model, prompt and max_tokens are held fixed, so any
+# difference in input_tokens / latency comes from the fix and nothing else.
+#
+# Needs ANTHROPIC_API_KEY (or `ant auth login`). Each seed makes one live call.
+
+entrypoint: fixes_intervention.py
+
+compute:
+  backend: local        # pure API calls; no GPU
+
+seeds: [0, 1, 2, 3, 4]  # = independent repeats; the runner reports mean ± std
+
+# ---- the single variable under study ----
+arm: baseline           # baseline | tool_search | code_exec
+
+# ---- fixed controls shared by all three ----
+model: claude-haiku-5-5
+max_tokens: 64
+# A prompt that needs NO tool, so the tool definitions sitting in context are pure overhead —
+# exactly the cost the fixes are supposed to shrink.
+prompt: "Reply with exactly the single word: READY. Do not use any tools."
+tools_file: tools_raw.json
