@@ -1,0 +1,59 @@
+# BASELINE config — replicate the article's headline measurement.
+#
+# This file and config.intervention.yaml differ in EXACTLY ONE field: `drop_servers`.
+# Baseline probes all 9 servers; the intervention drops Notion. Any difference in
+# total_tokens is therefore attributable to Notion alone — a direct test of the article's
+# "drop Notion -> 21,400 tokens / 10.7% of a 200k window" claim.
+#
+# Method mirrors the article: spawn each server over stdio, complete the MCP `initialize`
+# handshake, send `tools/list`, and count tokens on the VERBATIM JSON with o200k_base.
+# Versions are intentionally UNPINNED (whatever `npx` resolves today) to match the article's
+# method; the probe records each server's resolved `serverInfo.version` so drift is visible.
+
+compute:
+  backend: local            # no GPU, no model inference; pure local measurement
+
+seeds: [0, 1, 2]            # >= 3 "seeds" = independent repeats (re-spawn + re-probe).
+                            # Token counts of fixed JSON are deterministic, so std≈0 is the
+                            # EXPECTED result; the repeats exist to prove determinism and to
+                            # catch server boot flakiness, not to average sampling noise.
+
+# ---- the single variable under study ----
+drop_servers: []            # <-- the ONLY field that differs from the intervention config
+
+# ---- fixed setup shared by baseline and intervention (the controls) ----
+tokenizer: o200k_base       # GPT-4o/5 family, via the gpt-tokenizer npm pkg (as the article)
+context_window: 200000      # denominator for window_pct
+per_server_timeout_sec: 60  # a server that can't finish tools/list in this budget is recorded
+                            # as missing (the article used 45s and lost Sentry/Stripe/Supabase)
+keep_raw: false             # captures/<server>.json stores tool_names only, not vendor schemas
+
+# The 9 servers the article probed, each at today's npx-resolved version.
+servers:
+  - name: filesystem
+    cmd: npx
+    args: ["-y", "@modelcontextprotocol/server-filesystem", "{{TMPDIR}}"]
+  - name: memory
+    cmd: npx
+    args: ["-y", "@modelcontextprotocol/server-memory"]
+  - name: sequentialthinking
+    cmd: npx
+    args: ["-y", "@modelcontextprotocol/server-sequential-thinking"]
+  - name: everything
+    cmd: npx
+    args: ["-y", "@modelcontextprotocol/server-everything"]
+  - name: playwright
+    cmd: npx
+    args: ["-y", "@playwright/mcp@latest"]
+  - name: notion
+    cmd: npx
+    args: ["-y", "@notionhq/notion-mcp-server"]
+  - name: mongodb
+    cmd: npx
+    args: ["-y", "mongodb-mcp-server"]
+  - name: context7
+    cmd: npx
+    args: ["-y", "@upstash/context7-mcp"]
+  - name: exa
+    cmd: npx
+    args: ["-y", "exa-mcp-server"]

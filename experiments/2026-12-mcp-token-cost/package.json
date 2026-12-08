@@ -1,0 +1,11 @@
+{
+  "name": "mcp-token-cost-probe",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Spawn MCP servers over stdio, capture tools/list, count tokens with o200k_base.",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "gpt-tokenizer": "^2.0.0"
+  }
+}

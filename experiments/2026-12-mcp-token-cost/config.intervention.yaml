@@ -1,0 +1,48 @@
+# INTERVENTION config — drop Notion, nothing else.
+#
+# Identical to config.yaml except for the single field `drop_servers`. Tests the article's
+# claim that dropping Notion alone takes the stack from 38,900 -> 21,400 tokens (19.4% ->
+# 10.7% of a 200k window).
+
+compute:
+  backend: local
+
+seeds: [0, 1, 2]
+
+# ---- the single variable under study ----
+drop_servers: ["notion"]    # <-- the ONLY field that differs from the baseline config
+
+# ---- fixed setup shared by baseline and intervention (the controls) ----
+tokenizer: o200k_base
+context_window: 200000
+per_server_timeout_sec: 60
+keep_raw: false
+
+servers:
+  - name: filesystem
+    cmd: npx
+    args: ["-y", "@modelcontextprotocol/server-filesystem", "{{TMPDIR}}"]
+  - name: memory
+    cmd: npx
+    args: ["-y", "@modelcontextprotocol/server-memory"]
+  - name: sequentialthinking
+    cmd: npx
+    args: ["-y", "@modelcontextprotocol/server-sequential-thinking"]
+  - name: everything
+    cmd: npx
+    args: ["-y", "@modelcontextprotocol/server-everything"]
+  - name: playwright
+    cmd: npx
+    args: ["-y", "@playwright/mcp@latest"]
+  - name: notion
+    cmd: npx
+    args: ["-y", "@notionhq/notion-mcp-server"]
+  - name: mongodb
+    cmd: npx
+    args: ["-y", "mongodb-mcp-server"]
+  - name: context7
+    cmd: npx
+    args: ["-y", "@upstash/context7-mcp"]
+  - name: exa
+    cmd: npx
+    args: ["-y", "exa-mcp-server"]
