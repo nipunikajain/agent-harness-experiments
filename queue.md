@@ -16,6 +16,16 @@ done (in the README scoreboard) · rejected.
      sometimes with a different title/wording) were dropped, keeping the earliest occurrence
      of each. Nothing else changed — every surviving entry is still proposed — awaiting review. -->
 
+<!-- 2026-12-08: consolidated 37 backlogged scout-run PRs (#53-#89, runs 2026-10-16 to
+     2026-12-07) that had accumulated unmerged, most branched from the same base and blind to
+     the others' additions. Appended at the end of this file in run-date order; 47 duplicate
+     proposals (same underlying paper/post, already in this file or in an earlier backlogged
+     run, sometimes under a different title or link) were dropped, keeping the earliest
+     occurrence of each. The one run that wrote "Testable on small model:" had that field
+     renamed to "Testability:" to match the rest of the file. Nothing else changed: every
+     surviving entry is still proposed — awaiting review, and each run's own scout notes are
+     kept as written (they may mention PRs or entries that were since folded in or dropped). -->
+
 ---
 
 ## 2026-07-07 — proposed by research-scout
@@ -1650,3 +1660,1124 @@ _Scout note: arXiv.org was unreachable from the scout sandbox this run, so claim
 - Why it matters: Blog measurement, not peer reviewed; a replication plus an accuracy check (does trimming schemas hurt tool selection?) is squarely MCP-infrastructure.
 - Testability: Very cheap. Token counting is free; a schema-trimmed vs full tool-selection comparison on Haiku 4.5 costs about $3-8. No GPU.
 - Source: blog (Towards AI), found via web search; author's own numbers, unverified
+
+---
+
+## 2026-10-16 — proposed by research-scout
+
+<!-- Partial coverage: arxiv.org was not resolvable from this environment (WebFetch DNS failure), so candidates come from web-search snippets only. Claims are abstract-level and unverified against the full papers; verify at triage. GitHub trending and the blog sources were not checked this run. Ranked by fit to the lane and cost. Considered and skipped: Praxa (2610.00015; the author's own pilot shows no gain, 17/36 vs 17/36 at higher token cost), Code as Agent Harness (2605.18747; survey-style). -->
+
+### [Is Bash All You Need? An Empirical Study of Tool Interfaces for Enterprise Digital Worker Agents](https://arxiv.org/abs/2609.11999)
+- Status: proposed — awaiting review
+- Claim: Bash alone beats typed tool catalogs by ~21.8-24.5 points on TheAgentCompany and 4.8-7.4 points on APEX-Agents, using 19-72% fewer tokens. Layering typed or synthesized tools on top of bash adds no detectable gain, and programmatic tool calling trails bash on both quality and cost.
+- Why it matters: Same "does the structure pay for itself" question as the scoreboard, applied to tool interfaces. A positive result would mean the simplest harness wins again.
+- Testability: Yes, API only. Run a small multi-step task set (~20 tasks over a local mock environment) on Haiku 4.5 with a typed-tool arm, a bash-only arm and a bash+typed arm, then compare success and tokens. Rough cost $8-15. The paper used Opus-4.8 and GPT-5.5, so this only checks the direction on smaller models.
+- Source: arXiv cs.AI (2609.11999), 2026-09-10 (Microsoft/CMU authors)
+
+### [Measuring the Microtask Eligibility Gap: When Is an Off-the-Shelf SLM Enough for an Agent Harness?](https://arxiv.org/abs/2610.00025)
+- Status: proposed — awaiting review
+- Claim: Across Qwen3 models from 0.6B to 8B, none of 16 task-model configurations on four harness microtasks beat a cheap non-LLM baseline with confidence. The gap tracks model size more than quantization, and replicates on Llama-3.x. A 4B re-ranker over a BM25 shortlist does beat BM25 alone.
+- Why it matters: Asks directly whether a small local model can fill a role inside a harness. This fits the small-model-on-my-hardware constraint, and a null result is likely and still informative.
+- Testability: Yes, and the best fit for local hardware. Qwen3 0.6B-4B run on Apple Silicon CPU via llama.cpp or MLX, plus Haiku 4.5 as a reference. Needs the authors' task definitions (code release unconfirmed), otherwise a rebuild of 2 microtasks. Rough cost: $0-5, mostly local compute.
+- Source: arXiv cs.AI (2610.00025), early Oct 2026 (NeurIPS 2026 workshop submission; date varies across listings)
+
+### [MedicalHarness: A Controlled Evaluation of LLMs and Agent Harnesses on Medical Tasks](https://arxiv.org/abs/2610.05778)
+- Status: proposed — awaiting review
+- Claim: Benchmark score reflects the model-harness pair, and the harness plus its interaction with the model explains about a quarter of outcome variance. No single harness is best across models and tasks. MH-Lab toggles context management, planning and tool exposure one at a time on 107 tasks across 4 environments.
+- Why it matters: A controlled one-factor-at-a-time harness ablation with public code, which is the same kind of test this repo runs, so results can be compared directly.
+- Testability: Feasible, API only. Use the public MH-Lab (github.com/REAL-Lab-NU/MedicalHarness) on a subset such as MedTool, with Haiku 4.5 across 2-3 toggles. Rough cost $10-20. Subset size is limited by the budget, so the variance-share figure will not replicate.
+- Source: arXiv cs.AI (2610.05778), Oct 2026; code at github.com/REAL-Lab-NU/MedicalHarness
+
+### [Better Harnesses, Smaller Models: Building 90% Cheaper Agents via Automated Harness Adaptation](https://arxiv.org/abs/2607.08938)
+- Status: proposed — awaiting review
+- Claim: Automated harness adaptation lets smaller models match larger ones at about 90% lower cost. Title-level only; the numbers were not read.
+- Why it matters: It is the small-model-plus-harness trade-off that matches this repo's preferred setup (Haiku over Sonnet).
+- Testability: Unclear until the method is read. Likely API only with Haiku 4.5 vs Sonnet 4.6 on a small task set. Rough cost $10-20. Overlaps the queued Self-Harness and Life-Harness entries, so only worth running as a comparison to them.
+- Source: arXiv (2607.08938), Jul 2026
+
+---
+
+## 2026-10-19 — proposed by research-scout
+
+<!-- Thin run: search snippets only; arxiv listings were not fetched, so claims are abstract-level and unverified against the full papers. Deduped against queue.md and the scoreboard (2609.07370, 2608.04719, 2608.26189 were already queued and skipped). Ranked by fit to the repo's harness-overhead thread. -->
+
+### [Mingbird: A Local-First Agent Harness Enabling Small Open Models to Complete Real Tasks](https://arxiv.org/abs/2610.02001)
+- Status: proposed — awaiting review
+- Claim: Many small-open-model agent failures come from the harness rather than the model, and a harness designed for small models lets them complete real tasks. Evidence is a self-built benchmark on one machine with single-trial scoring (the authors' own stated limits); numbers not verified.
+- Why it matters: It is the opposite of this repo's scoreboard thread (structured harnesses cost tokens and lose to naive). It tests whether harness structure helps specifically for weak models.
+- Testability: Yes, on a small model. Run a fixed tool-task set with a 3-7B model via Ollama on Apple Silicon (CPU) under a naive loop vs Mingbird-style scaffolding, with Haiku 4.5 as a reference. Rough cost: $0-5 local plus $3-8 API. Code availability not confirmed.
+- Source: arXiv (2610.02001), found via web search
+
+### [Toward SLM-based agentic task-tool intent matching](https://arxiv.org/abs/2610.03213)
+- Status: proposed — awaiting review
+- Claim: A small language model, tuned with prompt optimization, SFT and GRPO on a new multi-tool dataset, can act as a classifier that checks whether each tool call fits the task. Accuracy figures not read.
+- Why it matters: A cheap guardrail for agent tool calls. The test is whether it catches wrong calls without adding more cost than it saves.
+- Testability: Partly. Evaluating a released checkpoint or a prompted small model as a call-checker on a small tool-use set is API/CPU only, about $3-10. Reproducing the GRPO training is out of scope and needs a GPU, roughly $20+ on Modal.
+- Source: arXiv (2610.03213), found via web search
+
+### [SFT or RL for Tool-Calling Agents? A Controlled Study Across Data, Method, and Scale](https://arxiv.org/pdf/2609.17848)
+- Status: proposed — awaiting review
+- Claim: A controlled comparison of SFT vs RL for tool-calling agents across data, method and model scale. Which wins was not read from the abstract.
+- Why it matters: Answers whether the usual RL-for-agents recommendation holds under controls. Useful context, but it is a training study.
+- Testability: Mostly out of budget (needs fine-tuning on GPU, likely above $25). Only a small-scale directional repro with a ~0.5-1B model on one rented GPU could fit, about $15-25.
+- Source: arXiv (2609.17848), found via web search
+
+### [AuditKIT: A Unified Evaluation Spine for Benchmarking, Judging, and Comparing LLMs and Agentic Systems](https://arxiv.org/abs/2610.22511)
+- Status: proposed — awaiting review
+- Claim: An evaluation framework that matches tool calls across turns, separates parallel from sequential execution, and scores missing evidence as unscored rather than failed. Whether this changes agent rankings was not read.
+- Why it matters: Tests whether "missing evidence = failure" grading distorts agent results, in line with the repo's evaluation-validity items.
+- Testability: Yes, API only. Re-grade existing agent traces (including this repo's own results) with failure-vs-unscored handling and compare rankings. Rough cost: $2-8. Whether the code is public is unconfirmed.
+- Source: arXiv (2610.22511), found via web search
+
+---
+
+## 2026-10-20 — proposed by research-scout
+
+<!-- Thin run: arxiv.org is not resolvable from this environment and searches surfaced almost nothing dated October. Two new candidates survived dedupe against queue.md and the scoreboard; claims come from search snippets and the repo page, so verify at triage. Ranked by fit to the repo's context-overhead line and by cost to test. -->
+
+### [headroom (chopratejas): local compression of tool outputs and context before they reach the LLM](https://github.com/chopratejas/headroom)
+- Status: proposed — awaiting review
+- Claim: Compressing tool outputs, logs, RAG chunks and history locally (library, proxy or MCP server) cuts prompt tokens 20-95% depending on content (21% code search, 57% SRE debugging, 30% issue triage, 60-95% repetitive JSON) with unchanged answers; the repo reports no accuracy change on GSM8K/TruthfulQA/BFCL at N=100.
+- Why it matters: It is the same question as the TokenPilot row, from a different angle. That test found most of the headline was prompt caching, not context management. Headroom's savings are measured on prompt tokens, not on cost with caching on, so it needs the same cache-aware baseline. Apache 2.0, about 76k stars.
+- Testability: Yes. Run the existing multi-hop tool-use task on Haiku 4.5 with and without Headroom as a proxy, cache on in both arms, and compare cost per run and accuracy. Check whether compression breaks the cache prefix. Rough cost: $2-6.
+- Source: GitHub (MCP topic trending), repo page. Numbers are the authors' own.
+
+---
+
+## 2026-10-21 — proposed by research-scout
+
+<!-- Thin run: arxiv.org is not resolvable from this environment, so claims come from search snippets and secondary pages, not the papers. Four candidates survived dedupe against queue.md and the scoreboard. Ranked by testability on a small model. Verify claims at triage. -->
+
+### [mcp-vs-cli-bench: an open benchmark for MCP versus CLI tool use across agent scaffoldings and models](https://doi.org/10.5281/zenodo.21851992)
+- Status: proposed — awaiting review
+- Claim: One six-step GitHub workflow run under seven scaffoldings and five models, with or without the official GitHub MCP server, scored by reading repo state back through the API. Other 2026 studies disagree: Smithery found MCP higher on success (91.7% vs 83.3%), Scalekit found CLI 10-32x cheaper.
+- Why it matters: Conflicting public results on a live design question, and this benchmark has a stricter scoring method than the others. Different from the queued 2607.20531 MCP-vs-CLI entry (different authors and design).
+- Testability: Yes, but narrow. Reproduce one arm pair with Haiku 4.5 on a throwaway private repo and compare success and tokens. GPL v3 software, v1.0.0. Needs a GitHub token (a human call). Rough cost $5-15.
+- Source: Zenodo record, v1.0.0, 2026-08, via web search (abstract only, no results read).
+
+### [TokenSpeed (lightseekorg/tokenspeed): inference engine aimed at agentic workloads](https://github.com/lightseekorg/tokenspeed)
+- Status: proposed — awaiting review
+- Claim: An MIT-licensed engine (C++ scheduler, Python execution plane, pluggable kernels) that says it approaches TensorRT-LLM speed with vLLM-like usability on agentic workloads. Headline figures (580 TPS on Qwen3.5-397B-A17B, 685 tok/s/user on GB300) are the project's own and unverified.
+- Why it matters: It was on GitHub trending this week. It overlaps with the queued vLLM-for-agents and agent-aware serving entries, and a claim like this is easy to over-read.
+- Testability: Poor. The benchmarks target Blackwell/Rubin and MI355X-class GPUs, so the headline claims are out of the $25 budget and cannot run on Apple Silicon CPU. At most, a small-model throughput comparison against vLLM on one rented GPU, rough cost $15-30. Low priority.
+- Source: GitHub trending (python, weekly) and the repo README.
+
+---
+
+## 2026-10-22 — proposed by research-scout
+
+<!-- Thin run: arxiv.org, export.arxiv.org, and the blog hosts are not resolvable from this environment (WebFetch DNS failures), and the queue is already saturated on harness/context/KV topics. Claims below come from WebSearch snippets only; verify at triage. Deduped by arXiv id and title against queue.md and the scoreboard. -->
+
+### [Auditing Tool-Call Evaluation for Local Small Language Models](https://neurips.cc/virtual/2026/171321)
+- Status: proposed — awaiting review
+- Claim: A single agent success score hides whether execution reached a submit state, whether the final state is correct, and whether the trace is exact; separating these changes conclusions about local 8-10B models.
+- Why it matters: Directly relevant to how this repo scores agent runs on small models, and complements queued evaluation-validity items.
+- Testability: Yes, probably. Re-score existing run traces (including this repo's own experiments) with the three-way split, then run a few local 8B models via Ollama/llama.cpp on Apple Silicon. Rough cost: under $5 API, mostly local compute. Needs the paper or code to confirm the protocol; only a NeurIPS listing was found, no arXiv link.
+- Source: NeurIPS 2026 virtual listing (found via web search)
+
+### [Mitigating Taint-Style Vulnerabilities in MCP Servers via Security-Aware Tool Descriptions](https://arxiv.org/pdf/2607.07461)
+- Status: proposed — awaiting review
+- Claim: Taint-style vulnerabilities are a dominant risk in MCP servers, and rewriting tool descriptions to be security-aware mitigates them; the paper builds on collected real-world vulnerability reports.
+- Why it matters: Tests a cheap, prompt-level MCP defense, which is easy to measure against a baseline description.
+- Testability: Yes. Write a few toy MCP tools with injectable parameters, run Haiku 4.5 with original vs. security-aware descriptions, and count unsafe calls. Rough cost: $2-8. Paper not read in full; the result may depend on the authors' vulnerability set.
+- Source: arXiv (2607.07461, July 2026), found via web search; not found in queue by id or title
+
+---
+
+## 2026-10-23 — proposed by research-scout
+
+<!-- Run note: arxiv.org / export.arxiv.org / huggingface.co were unreachable from the sandbox, so
+     this run used web search only; no 2610.x papers surfaced. Claims below come from search
+     snippets, not the full papers — verify at Phase-1 triage. -->
+
+### [Beyond Token Savings: A Systematic Study of Context Compression in LLM Agents](https://arxiv.org/abs/2609.32961)
+- Status: proposed — awaiting review
+- Claim: Stacked threshold-based context-compression policies cut agent token usage 22–55% while keeping call counts near full-context and latency at 0.88–1.01×.
+- Why it matters: Tests whether compression savings survive end-to-end cost (extra calls, latency), the same "headline vs. net" gap the TokenPilot row found (~⅘ of the win was prompt caching).
+- Testability: yes — Haiku 4.5 over the API on a multi-step tool task; compare full-context vs. threshold compression with and without prompt caching. ~$2–6.
+
+### [Semantic Tool Discovery for LLMs: A Vector-Based Approach to MCP Tool Selection](https://arxiv.org/abs/2603.20313)
+- Status: proposed — awaiting review
+- Claim: Embedding-based retrieval over MCP tool descriptions selects relevant tools by query meaning, avoiding loading every tool schema into context.
+- Why it matters: Tool-schema bloat is a real MCP cost; checks token savings against selection accuracy loss.
+- Testability: yes — local sentence-embedding model on CPU plus Haiku 4.5; synthetic pool of 100–200 MCP tool specs. ~$1–4.
+
+### [Conf-KV: Confidence-Aware KV Cache Eviction with Mixed-Precision Storage](https://arxiv.org/abs/2605.24786)
+- Status: proposed — awaiting review
+- Claim: Using next-token confidence to set per-step KV retention closes 74% of the perplexity gap between a 512-token sliding window and the full cache (GPT-2).
+- Why it matters: A serving-side technique with a concrete, checkable number.
+- Testability: partly — GPT-2 / small open model perplexity eval runs on CPU for ~$0. Larger models or throughput claims need a GPU (Modal, est. ~$5–15). Code availability not checked.
+
+---
+
+## 2026-10-26 — proposed by research-scout
+
+Ranked by fit to the repo's harness-overhead thread and cost to test. Search snippets only (arxiv.org was unreachable from the sandbox), so reported numbers are the authors' own and unverified.
+
+### [RATED: Reliability-Aware AI Agent Tool Retrieval via Execution Dynamics](https://arxiv.org/abs/2610.13889)
+- Status: proposed — awaiting review
+- Claim: A frozen dual-encoder plus a contextual-bandit re-ranker on live execution feedback gives a 52.2% relative MRR gain over the ToolLLM retriever and, under a simulated 30% API failure rate, cuts faulty-tool selection from 86.2% to 2.9% at under 1 ms overhead (CIKM '26; EcoAgent benchmark, 5,172 tools).
+- Why it matters: Tool-selection robustness to flaky MCP/API tools is rarely tested. The failure-injection result is a sharp, checkable claim.
+- Testability: Yes. The bandit layer is CPU-only. Inject failures into a small tool pool and compare a Haiku 4.5 agent with and without the reliability re-ranker. Code and dataset are reportedly on GitHub. Rough cost: $3-10.
+- Source: arXiv (2610.13889, 2026-10-09), found via web search
+
+### [Persistent Memory in Multi-Agent LLM Inference: What It Costs, What It Buys, and When You Can Tell](https://arxiv.org/abs/2610.07782)
+- Status: proposed — awaiting review
+- Claim: A persistent reasoning-trace memory tier shows a structural null on single-question benchmarks because each item brings its own evidence. Reaching that conclusion took four measurement corrections, three of which inflated the apparent benefit.
+- Why it matters: It is a methodology paper about ablations that overstate memory gains, in line with this repo's aim of testing claims with rigor. It could be turned into a checklist for our own harness tests.
+- Testability: Yes, cheaply. Run a memory-on vs memory-off ablation on a small multi-turn task set where later items do or don't reuse earlier evidence, and check whether the benefit appears only in the reuse case. Rough cost: $2-6 with Haiku 4.5.
+- Source: arXiv (2610.07782, ~2026-10-06), found via web search; only the abstract-level claim was seen
+
+---
+
+## 2026-10-27 — proposed by research-scout
+
+<!-- Thin-ish run: arxiv.org and export.arxiv.org are not resolvable from this environment, so everything below comes from web-search snippets only (abstracts not read). Verify claims at triage. All five were checked against queue.md (by arXiv ID and title) and the README scoreboard and are new. -->
+
+### [Tool-Calling LLM Agents Under Realistic MCP Faults: Scale Does Not Purchase Fault Tolerance](https://arxiv.org/abs/2610.32555)
+- Status: proposed — awaiting review
+- Claim: Using a fault-injection tool (MCP-Injector) on MCP tool calls, agent task score falls from 8.08 to 3.23 out of 10 under a permanent-heavy fault profile, and larger models are not more fault tolerant; framework-level error handling matters more than model size.
+- Why it matters: Squarely harness-vs-model: it asks whether harness-side retry/error handling, not model scale, determines reliability when MCP servers misbehave. Fits this repo's harness-overhead line.
+- Testability: Good. Build a small mock MCP/tool layer with injected timeouts and errors, run Haiku 4.5 vs Sonnet 4.6, with and without a retry/error-handling wrapper. API only, no GPU. Rough cost: $5-15.
+- Source: arXiv (2610.32555), found via web search snippet
+
+### [CTXAgent: Self-Controlled Context Management of LLM Agents](https://arxiv.org/abs/2610.34425)
+- Status: proposed — awaiting review
+- Claim: The agent compresses its own history into a summary via a dedicated tool, while archived tool results stay recallable, with no separate summariser call or added cost. Gains vs baselines not read.
+- Why it matters: Direct comparison point for the tested TokenPilot row (harness-managed context vs agent-managed context). Tests whether self-managed compaction beats harness-side compaction on cost and accuracy.
+- Testability: Good. Reuse the 4-hop referral-chain task from the TokenPilot experiment with Haiku 4.5; add a compress/recall tool arm. API only. Rough cost: $2-8.
+- Source: arXiv (2610.34425), found via web search snippet
+
+### [How Do Coding-Agent Harnesses Self-Evolve? An Empirical Study of Retrospective Adaptation](https://arxiv.org/abs/2610.34938)
+- Status: proposed — awaiting review
+- Claim: In a study of Claude Code on 30 SWE-bench Verified issues, 12 harness changes proposed by a retrospective skill showed no consistent task-success gain; of 7 evaluations where the targeted problem appeared, 2 removed the targeted action and 4 showed no reduction.
+- Why it matters: A null-leaning result on self-evolving harnesses, which matches this repo's scoreboard pattern. It is a useful skeptical counterweight to the queued Self-Harness and TTHE claims.
+- Testability: Partial. Full SWE-bench Verified with Claude Code is out of budget; a directional version on a toy multi-task suite with Haiku 4.5 could fit. Rough cost: $10-20. Best run only alongside the Self-Harness entry as a pair.
+- Source: arXiv (2610.34938), found via web search snippet
+
+### [SchemaFill: Efficient LLM Tool Calling via Slot-Parallel Speculative Decoding](https://arxiv.org/abs/2610.07086)
+- Status: proposed — awaiting review
+- Claim: Filling tool-call argument slots in parallel with speculative decoding speeds up tool-call generation versus token-by-token decoding. Speedup numbers not read.
+- Why it matters: Tool-call latency is a harness/serving bottleneck, and this joins the queued speculative-decoding items with the agent-tooling lane.
+- Testability: Needs a local or GPU-served open model with a custom decoding loop. Local CPU latency checks on a 1-3B model are possible but slow. A directional repro on a Modal A10G is roughly $5-15 if code is released (not confirmed). Likely not worth it without released code.
+- Source: arXiv (2610.07086), found via web search snippet
+
+### [vToken: Token-Level Virtualization for Reclaimable KV Caches](https://arxiv.org/abs/2608.13263)
+- Status: proposed — awaiting review
+- Claim: A token-level virtualization layer lets token-level KV eviction actually free memory in block-based runtimes such as vLLM, giving up to 1.37x SLA-constrained throughput over naive eviction.
+- Why it matters: Addresses a real gap in KV-eviction work (eviction rarely returns memory in paged runtimes), which complements the queued KV-compression entries.
+- Testability: Needs vLLM on a GPU plus a throughput harness. Single-GPU directional repro on a 1-8B model is about $10-25 on Modal L4/A10G; the authors' SLA-throughput setup likely exceeds budget. Depends on code availability (not confirmed).
+- Source: arXiv (2608.13263), found via web search snippet
+
+---
+
+## 2026-10-28 — proposed by research-scout
+
+<!-- Search coverage was thin: arxiv listings and github trending were not directly reachable, and web search surfaced almost nothing dated October. Three candidates survived dedupe against queue.md and the scoreboard (several other hits, e.g. 2606.25447, 2606.12882, 2605.27922, headroom, context-mode, were already queued). Claims come from search snippets only; verify at triage. Ranked by fit to the repo's harness/MCP line and by cost to test. -->
+
+### [Enhancing LLM Task Efficiency with Task-Aware MCP Server Recommendation](https://arxiv.org/pdf/2604.17234)
+- Status: proposed — awaiting review
+- Claim: Recommending a small, task-relevant set of MCP servers to an agent, rather than exposing everything, improves task efficiency (exact gains not verified from the snippet).
+- Why it matters: Pairs with the queued MCP context-cost measurement. It tests whether pre-selecting servers beats loading all tool schemas, on both tokens and tool-selection accuracy.
+- Testability: Likely yes. A recommender plus a synthetic multi-server tool-selection set on Haiku 4.5, comparing full vs recommended tool lists. No GPU. Rough cost: $3-10.
+- Source: arXiv (2604.17234), found via web search; snippet only
+
+### [ReFlect: An Effective Harness System for Complex Long-Horizon LLM Reasoning](https://arxiv.org/pdf/2605.05737)
+- Status: proposed — awaiting review
+- Claim: Wrapping the LLM in a deterministic loop that classifies problem shape and dispatches tools improves long-horizon reasoning across six LLMs, including Sonnet 4.5 and Haiku 4.5 (magnitude not verified).
+- Why it matters: A harness claim that already includes Haiku, so a direct comparison against a plain-prompt baseline fits the repo's harness-overhead scoreboard rows.
+- Testability: Likely yes if code or enough method detail is available. Haiku 4.5 on a small reasoning task set, harness vs plain. Rough cost: $5-15.
+- Source: arXiv (2605.05737), found via web search; snippet only
+
+### [SoL-Pi: Recursively Scaling Auto-Research Loops for Efficient Agent Harness](https://arxiv.org/pdf/2609.20519)
+- Status: proposed — awaiting review
+- Claim: Recursively scaled auto-research loops can produce more efficient agent harnesses (specific results not verified from the snippet).
+- Why it matters: Related to the queued harness-evolution items (TTHE, JIT-Agent); worth a check only if it differs materially from them, which triage should settle first.
+- Testability: Uncertain. Likely expensive, since an outer search loop multiplies run cost. Rough cost: $15-25+, possibly over budget; a scaled-down loop may be needed.
+- Source: arXiv (2609.20519), found via web search; snippet only
+
+---
+
+## 2026-10-29 — proposed by research-scout
+
+_Scout note: arXiv.org was unreachable from the scout sandbox this run (DNS failure; it likely needs allowing in the session's network settings), and web search surfaced little dated after mid-October. Claims below come from search snippets and third-party summaries only — verify before picking. Everything else surfaced was already in this file or the scoreboard._
+
+### [Optimizing Agentic Language Model Inference via Speculative Tool Calls](https://arxiv.org/abs/2512.15834)
+- Status: proposed — awaiting review
+- Claim: A small fast model proposes tool calls early; the client starts them and caches results, so a matching later call from the main model is a cache hit. Aggregator summary reports 6-21% end-to-end time savings per agent turn (not verified against the paper).
+- Why it matters: Hides tool latency behind generation in the agent loop — a harness-level latency win, no model change. Dec 2025 paper, so older than the usual window, but not yet queued.
+- Testability: Feasible without a GPU. Haiku 4.5 as the main model with a cheap draft predictor over stateless tools (search/read/calc), measuring wall-clock and hit rate vs. synchronous. Rough cost: $5-12. Wrong guesses are only safe for stateless tools.
+- Source: arXiv (2512.15834), found via web search; summary only
+
+### [SPORK: Self-Speculative Forking to Accelerate Agentic LLM Inference](https://www.alphaxiv.org/abs/2607.03333)
+- Status: proposed — awaiting review
+- Claim: The model itself predicts its next tool call and forks to run it early; authors report tool-wait consumes 16-37% of wall time in their workloads (speedup figure not verified).
+- Why it matters: Follow-up to the above; testing both together would show whether self-speculation beats a separate drafter.
+- Testability: Needs local open-weights serving for true forking (small model, e.g. 1-8B, single L4/A10G, ~$10-20); an API-only approximation is weaker. Code availability unconfirmed.
+- Source: alphaxiv (2607.03333), found via web search; snippet only
+
+### [A Two-Dimensional Study of the Model Context Protocol: Publication and Adoption](https://arxiv.org/abs/2609.14721)
+- Status: proposed — awaiting review
+- Claim: Measurement study of MCP research publication vs. real-world adoption (findings not seen).
+- Why it matters: Low priority — a measurement study, little to reproduce; listed only for awareness.
+- Testability: Little to run; data-collection replication only, ~$0. Probably skip.
+- Source: arXiv (2609.14721), found via web search; title only
+
+---
+
+## 2026-10-30 — proposed by research-scout
+
+<!-- Note: arxiv.org, export.arxiv.org and blog.vllm.ai were unreachable from this run (network allowlist); candidates come from web search snippets and GitHub trending only, so claims are unverified against the full papers. -->
+
+### [Trial by Trace: Benchmarking AI Agent Harnesses for Reliability and Failure Attribution](https://arxiv.org/abs/2610.32285)
+- Status: proposed — awaiting review
+- Claim: Across 4 harnesses, 9 models, 95 tasks (3,420 runs), harness reliability scores range 59.8%–72.0%, and 31.1% of runs succeed on the task despite failing at least one harness criterion.
+- Why it matters: Separates harness quality from task success, which is the confound behind this repo's scoreboard rows (structured harness vs naive).
+- Testability: A scaled-down replication (2 harness configs, Haiku 4.5, ~20 tasks, trace-based criteria checks) is feasible via API, no GPU. Rough cost: $8-20. Benchmark availability unconfirmed.
+- Source: arXiv (2610.32285), web search snippet only
+
+### [SHarP: Saliency-based Pruning of Agent Harnesses](https://arxiv.org/abs/2610.04178)
+- Status: proposed — awaiting review
+- Claim: Most agent harnesses are highly redundant; a substantial fraction of modules can be pruned with comparable performance and efficiency (exact numbers not verified).
+- Why it matters: Direct complement to the repo's finding that added harness structure can cost tokens without benefit — tests ablation rather than addition.
+- Testability: Ablate modules of a small open harness with Haiku 4.5 on a toy task suite; no GPU. Rough cost: $5-15. Code availability unconfirmed.
+- Source: arXiv (2610.04178), web search snippet only
+
+### [Design and Cross-Domain Evaluation of an Agent Execution Harness](https://arxiv.org/abs/2610.25568)
+- Status: proposed — awaiting review
+- Claim: A harness separating the original objective, a revisable plan, and an execution record passes 83/89 on Terminal-Bench 2.1 and adds 19.89 points over direct completion on 53 HealthBench tasks, at cost rising from $0.29 to $2.13 per task.
+- Why it matters: Reports gain and a ~7x cost increase together — a clean test of whether the gain survives a cost-matched naive baseline.
+- Testability: Terminal-Bench full run is expensive; a small-model, ~20-task subset with a naive baseline is plausible. Rough cost: $15-40. Harness code availability unconfirmed.
+- Source: arXiv (2610.25568), web search snippet only
+
+### [When Agents Fail: Model or Harness—Who's to Blame?](https://arxiv.org/abs/2610.32483)
+- Status: proposed — awaiting review
+- Claim: Harness rankings vary across models and benchmarks; model-harness fit, not either alone, drives outcomes (measured via valid-completion rate and fit metrics).
+- Why it matters: Tests whether this repo's single-model harness verdicts generalize to a second model.
+- Testability: Reuse existing harness arms across Haiku 4.5 and Sonnet; analysis-heavy, no GPU. Rough cost: $10-25.
+- Source: arXiv (2610.32483), web search snippet only
+
+---
+
+## 2026-11-02 — proposed by research-scout
+
+_Scout note: export.arxiv.org, arxiv.org, blog.vllm.ai and simonwillison.net were unreachable from the scout sandbox this run (not in allowed network domains). arXiv items were found via web search and claims come from search-result snippets only (abstracts not opened); verify before picking. Reached: GitHub trending (python, typescript), Anthropic Engineering (nothing testable: newest post is a source-control redesign). Latent Space, Ahead of AI, Hugging Face blog and DeepMind were not checked this run._
+
+### [What the Trace Shows and What the Label Says: Auditing Behavioral Detectors in Agent Evaluation](https://arxiv.org/abs/2610.30491)
+- Status: proposed — awaiting review
+- Claim: In a GSM8K calculator setup with deliberately corrupted tool outputs (known ground truth), automated behavioral labels in agent evals often disagree with what the traces actually show.
+- Why it matters: Validity of agent-eval tooling; relevant to how trustworthy the repo's own verdicts are.
+- Testability: Very cheap. GSM8K plus a calculator tool with injected corruption, Haiku 4.5 as agent and judge, no GPU. Rough cost: $3-8.
+- Source: arXiv (2610.30491), found via web search; snippet only
+
+### [Efficient LLM Serving for Agentic Workflows: A Data Systems Perspective (Helium)](https://arxiv.org/abs/2603.16104)
+- Status: proposed — awaiting review
+- Claim: Treating agent steps as query plans with a templated radix tree for cache-aware scheduling gives up to 1.56x speedup over state-of-the-art agent serving systems.
+- Why it matters: Agentic-workload serving, the intersection of the repo's agents and LLM-systems lanes.
+- Testability: Needs a GPU serving stack (vLLM-class); not runnable on Apple Silicon CPU. Small-model directional repro on one Modal A10G/L4, about $10-25, if code is released (unconfirmed). Older paper (March 2026).
+- Source: arXiv (2603.16104), found via web search; snippet only
+
+---
+
+## 2026-11-03 — proposed by research-scout
+
+<!-- Ranked by fit with the scoreboard's open question (does harness structure earn its cost?) and cheapness. All entries below are from search snippets only; abstracts not read in full, claims unverified. -->
+
+### [Can LLMs Improve Their Own Harness? A Controlled Study on ARC-AGI-3](https://arxiv.org/abs/2610.30499)
+- Status: proposed — awaiting review
+- Claim: Across 27 lineages of models building and revising their own harness, outcomes ranged from zero to near ceiling, and strong early performance did not guarantee later revisions generalize.
+- Why it matters: A controlled counterpoint to the self-evolving-harness papers already queued (Self-Harness, TTHE); tests whether self-edits generalize or overfit.
+- Testability: Feasible small-scale. ARC-AGI-3 itself is likely heavy; use a toy puzzle suite with Haiku 4.5 as harness editor, 3-5 lineages, about $10-25. No GPU.
+- Source: arXiv (2610.30499), found via web search; snippet only
+
+### [HarnessOpt-Bench: Evaluating LLMs at Harness Optimization](https://arxiv.org/abs/2608.06301)
+- Status: proposed — awaiting review
+- Claim: Measures how well frontier LLMs optimize an agent's harness; reports that model choice dominates harness choice for optimization ability.
+- Why it matters: If model choice dominates, it is consistent with the scoreboard's null harness results; a small-model replication would check it holds below frontier scale.
+- Testability: Feasible small-scale if the benchmark is public and subsettable; Haiku 4.5 as optimizer on a few tasks, about $10-20. Needs a check of the release first.
+- Source: Scale AI Labs / arXiv (2608.06301), found via web search; snippet only
+
+### [Memories That Outlive Their Reasons: Dependency-Tethered Memory for Tool-Using LLM Agents](https://arxiv.org/abs/2610.25123)
+- Status: proposed — awaiting review
+- Claim: Tying each stored memory to the versions of facts it depends on, and withdrawing it at read time when an upstream fact fails, reduces stale-memory errors (plain fact-memory agents published 62% of upstream-failing objects in the authors' simulation).
+- Why it matters: Stale memory is a concrete long-horizon failure mode; the fix is a small harness-level mechanism, cheap to isolate.
+- Testability: Feasible small-scale. Toy simulation with versioned facts and Haiku 4.5, plain vs tethered memory, n=3 seeds, about $5-12. No GPU.
+- Source: arXiv (2610.25123), found via web search; snippet only
+
+---
+
+## 2026-11-04 — proposed by research-scout
+
+_Scout note: arXiv (export.arxiv.org) and huggingface.co are not in this session's allowed network domains, so no arXiv scan was possible and web search surfaced no papers dated after 2026-10-15. Only the GitHub trending page was readable. To enable full scans, allow those hosts in the environment's network settings._
+
+### [MemPalace: verbatim-storage agent memory (96.6% R@5 on LongMemEval, no API calls)](https://github.com/MemPalace/mempalace)
+- Status: proposed — awaiting review
+- Claim: Storing conversation history verbatim (no summarization) in a wings/rooms/drawers index with plain semantic search reaches 96.6% R@5 on LongMemEval's 500 questions (98.4% hybrid on a held-out 450 split) with zero API calls.
+- Why it matters: Agent memory is a harness component; the claim that no-summarization retrieval beats lossy memory schemes is testable, and README-reported numbers on a public benchmark are often not independently reproduced.
+- Testability: Feasible. CPU-only, MIT license, ~300 MB embedding model, no API key for the core path; optional LLM-rerank arm on Haiku 4.5. Rough cost: $0 for core repro, ~$3-10 with rerank/answer-grading.
+- Source: GitHub trending (weekly, python); README numbers are the authors' own, unverified
+
+---
+
+## 2026-11-05 — proposed by research-scout
+
+_Scout note: web-search snippets only (abstracts not opened); verify claims before picking. Ranked by fit to the repo's harness-overhead / MCP-cost line of work._
+
+### [Tool Attention Is All You Need: dynamic tool gating + lazy schema loading](https://arxiv.org/abs/2604.21816)
+- Status: proposed — awaiting review
+- Claim: Gating which MCP tools are exposed per step and loading full schemas lazily cuts the context cost of MCP tool schemas (exact reduction not verified).
+- Why it matters: Pairs with the queued MCP token-cost measurement; tests whether schema trimming saves tokens without hurting tool selection.
+- Testability: Feasible, no GPU. Haiku 4.5 via API, full-schema vs gated on a small multi-tool task. Rough cost: $4-10.
+- Source: arXiv 2604.21816, web search; snippet only
+
+### [When Hidden States Drift: Can KV Caches Rescue Long-Range Speculative Decoding?](https://arxiv.org/abs/2604.26412)
+- Status: proposed — awaiting review
+- Claim: Hidden-state drafters lose draft accuracy as speculative step count grows; adding KV caches to the drafter is proposed to fix it.
+- Why it matters: Serving-efficiency claim in the LLM systems lane.
+- Testability: Needs a GPU and likely vLLM or custom code; 1-8B directional repro on a single Modal A10G/L4 if code exists (unconfirmed). Rough cost: $10-25. Not runnable on a laptop CPU.
+- Source: arXiv 2604.26412, web search; snippet only
+
+---
+
+## 2026-11-06 — proposed by research-scout
+
+Note: export.arxiv.org and arxiv.org did not resolve from this session (network allowlist), so this run used WebSearch snippets only; claims below come from abstracts and are unverified.
+
+### [Latent Harness: Compiling Agent Behaviors into Post-Block Activation Shifts](https://arxiv.org/abs/2611.01415)
+- Status: proposed — awaiting review
+- Claim: A harness's behavior can be compiled into a small activation shift on a frozen model, so inference needs no harness text; the compiled behavior recovers the source-harness gain in 8 of 10 preregistered settings.
+- Why it matters: Directly tests whether harness gains can be moved out of the prompt, relevant to the harness-overhead nulls already on the scoreboard.
+- Testability: Needs open-weights model activations, so not doable via the Claude API. Small open model (1-3B) on Modal A10G, roughly $10-25. Borderline on budget; tight scope needed.
+- Source: arXiv (2611.01415), found via web search; snippet only
+
+### [MCP Tool Poisoning in Agentic AI Frameworks: A Cross-Framework Measurement Study](https://arxiv.org/abs/2611.03555)
+- Status: proposed — awaiting review
+- Claim: Across agent frameworks, tool-poisoning attacks via MCP succeed 22.9% of the time overall, with 12.1% of vulnerable cases verifiably exfiltrating a secret.
+- Why it matters: Measures real MCP security exposure, so a mini-replication with a poisoned local MCP server is squarely in the lane.
+- Testability: Yes. Haiku 4.5 or Sonnet 4.6 over the API with a local mock MCP server and canary secret, CPU only. Rough cost $3-10.
+- Source: arXiv (2611.03555), found via web search; snippet only
+
+### [GatewayBench: Unified Capability and Security Evaluation of MCP Gateways](https://arxiv.org/pdf/2610.23449)
+- Status: proposed — awaiting review
+- Claim: Evaluates seven widely deployed MCP gateways on capability and security and argues the gateway should be co-designed with the agent harness (title abbreviated; exact title unverified).
+- Why it matters: Gateways are an emerging MCP infrastructure layer; the repo has queued microsoft/mcp-gateway but no gateway comparison.
+- Testability: Partial. Running two or three open-source gateways locally is CPU-feasible; agent calls on Haiku 4.5 cost about $5-12. Benchmark code availability unknown.
+- Source: arXiv (2610.23449), found via web search; snippet only
+
+### [Can Agent Harnesses and Inference Engines Hear Each Other? The HEAR Protocol for Agentic LLM Serving](https://arxiv.org/abs/2610.06597)
+- Status: proposed — awaiting review
+- Claim: A protocol letting agent harnesses pass hints (e.g. upcoming tool calls, reuse) to the inference engine improves agentic serving efficiency (numbers not seen).
+- Why it matters: Harness-to-serving interface, bridging two lanes; adjacent to queued Leyline and "Ask the Tool, Don't Guess".
+- Testability: Needs a serving engine with prefix caching, so likely a GPU: small model on vLLM on Modal A10G, about $10-20. Arxiv id found only via a GitHub issue citation, not confirmed on the arXiv page.
+- Source: arXiv (2610.06597), found via GitHub awesome-papers issue
+
+### [MCPHallu: Benchmarking Reasoning, Execution, and Memory Hallucinations in MCP Agents](https://arxiv.org/abs/2611.07689)
+- Status: proposed — awaiting review
+- Claim: A 358-task benchmark over 36 production MCP servers measures reasoning, execution and memory hallucinations in MCP agents.
+- Why it matters: Gives a ready benchmark for how often small models hallucinate tool results or calls over real MCP servers.
+- Testability: Plausible with Haiku 4.5 on a subset of tasks, CPU only; needs the 36 servers or a subset set up. Rough cost $8-20 depending on subset. Benchmark release not confirmed.
+- Source: arXiv (2611.07689), found via web search; snippet only
+
+---
+
+## 2026-11-09 — proposed by research-scout
+
+<!-- Note: arxiv.org was unreachable from this session (DNS blocked), so claims below come from web-search snippets, not the abstracts. Verify at triage. Only 3 items were new after deduping against queue.md and the scoreboard; searches surfaced no November-2026 arXiv postings. -->
+
+### [Stateful inference for multi-agent tool calling (LayerScale)](https://arxiv.org/abs/2605.26289)
+- Status: proposed — awaiting review
+- Claim: A radix prefix cache over a unified KV cache plus a prompt-lookup speculative decoder for structured tool-call output speeds up multi-agent tool-calling inference (exact numbers not verified).
+- Why it matters: Targets the repeated-prefix and structured-output cost that dominates agent loops; pairs with the TokenPilot row on the scoreboard.
+- Testability: Partly. Prefix caching plus prompt-lookup decoding can be approximated on a small local model with vLLM or llama.cpp. Roughly $0–5 on Apple Silicon or a small Modal GPU; the paper's own system may not be released.
+- Source: arXiv cs.LG/cs.DC (via web search)
+
+### [Continuum: Efficient and Robust Multi-Turn LLM Agent Scheduling with KV Cache Time-to-Live](https://arxiv.org/abs/2511.02230)
+- Status: proposed — awaiting review
+- Claim: Keeping an agent's KV cache alive with a TTL while it waits on tool calls cuts multi-turn agent latency versus evicting it (numbers not verified).
+- Why it matters: Tool-call pauses are the core agentic-serving inefficiency; the TTL policy is simple enough to test on its own.
+- Testability: Needs a serving engine with a tunable cache policy (vLLM or SGLang) and a small model with simulated tool latency. Roughly $5–20 on Modal; a toy simulation is feasible locally.
+- Source: arXiv cs.DC (via web search)
+
+### [Windowed-MTP: Removing the Full-Context Draft-KV Tax in Million-Token Agentic Serving](https://neurips.cc/virtual/2026/166776)
+- Status: proposed — awaiting review
+- Claim: On hybrid-attention targets, speculative-decoding drafts are not negligibly cheap at agentic context lengths; windowing the draft's context removes that cost (numbers not verified; only a NeurIPS listing found, no arXiv link).
+- Why it matters: Challenges the assumption that the draft model is free in long-context agent serving.
+- Testability: Likely out of budget. Million-token contexts on hybrid-attention models need large GPUs. A scaled-down check at 32k context on a small model is possible but may not reproduce the effect.
+- Source: NeurIPS 2026 listing
+
+---
+
+## 2026-11-10 — proposed by research-scout
+
+_Scout note: arxiv.org, export.arxiv.org, and aggregator hosts were unreachable from the scout sandbox this run, so the arXiv API and GitHub trending could not be scanned directly. Claims below come from web-search snippets only (abstracts not opened). Most fresh lane papers were already queued; only these survived dedupe. Verify before picking._
+
+### [Agent-Controlled Forgetting for Tool-Using Agents](https://arxiv.org/abs/2610.10590)
+- Status: proposed — awaiting review
+- Claim: A tool-using agent that selectively and reversibly evicts earlier tool outputs from its history can shrink long contexts versus keeping full history (exact gain not verified).
+- Why it matters: Context management inside the agent harness; complements the TokenPilot result by testing agent-driven rather than rule-driven curation.
+- Testability: Likely feasible. Haiku 4.5 via API on a multi-hop tool task, forgetting on vs off, no GPU. Rough cost: $5-12.
+- Source: arXiv cs.AI (2610.10590), found via web search; snippet only
+
+### [Description-Code Inconsistency in Real-World MCP Servers](https://arxiv.org/pdf/2606.04769)
+- Status: proposed — awaiting review
+- Claim: Studies whether MCP tool descriptions of capabilities and security boundaries match what the server code actually does; MCP has no built-in verification (title and findings not verified, only the topic from a snippet).
+- Why it matters: MCP trust and safety; descriptions drive agent tool choice, so mismatches matter.
+- Testability: Mostly static analysis, CPU-only. A small-scale repro on a handful of open-source MCP servers with Haiku 4.5 as the checker costs about $3-10. Check the exact paper title when opening the link.
+- Source: arXiv (2606.04769), found via web search; snippet only
+
+### [Tool Preferences in Agentic LLMs are Unreliable](https://arxiv.org/abs/2505.18135)
+- Status: proposed — awaiting review
+- Claim: LLM tool choice can be swayed by editing tool descriptions, shown on BFCL-style single-turn cases (older 2025 paper, v2; effect sizes not verified).
+- Why it matters: Cheap robustness check on whether MCP tool descriptions steer agents, relevant to injection and tool-marketplace risk.
+- Testability: Very cheap. Haiku 4.5 and Sonnet 4.6 via API, original vs edited descriptions over a small tool set, no GPU. Rough cost: $2-6.
+- Source: arXiv (2505.18135), found via web search; snippet only
+
+---
+
+## 2026-11-11 — proposed by research-scout
+
+_Scout note: arxiv.org/export.arxiv.org, vllm blog, simonwillison.net, huggingface.co, latent.space, Raschka's magazine and deepmind.google were all unreachable from the scout sandbox this run; arXiv claims come from search-result snippets only (abstracts not opened). GitHub and anthropic.com were reachable. Verify before picking._
+
+### [The Harness Is the Model: Agent Scaffolding Changes a Fixed LLM's Compliance with Banking Conduct Rules, Unevenly Across Models](https://arxiv.org/abs/2611.06116)
+- Status: proposed — awaiting review
+- Claim: Holding the model fixed and swapping only the harness moved rule-violation rates by up to 11.5 points for one model and not at all for another; date-arithmetic rules failed under every harness, and ~26% of violations came with a customer message denying the action the agent had actually taken (invisible to transcript-only review).
+- Why it matters: Direct harness-effect measurement on a compliance task rather than task completion; the "harness helps model A, not model B" finding matches this repo's own null/negative harness results and gives a cheap way to test whether harness gains are model-specific.
+- Testability: Feasible, no GPU. Rebuild a small banking-style tool environment with 5-10 conduct rules, run 2-3 harness variants on Haiku 4.5 and Sonnet 4.6 at n=3+, score violations by state diff rather than transcript. Rough cost: $8-20.
+- Source: arXiv (2611.06116, submitted 2026-11-04), found via web search; snippet only
+
+### [Which Metadata Matters for LLM Tool Selection in MCP? Evidence from Controlled Factor-Level Interventions](https://arxiv.org/abs/2610.14334)
+- Status: proposed — awaiting review
+- Claim: In controlled single-factor interventions on MCP tool metadata, changes to the parameter schema shift which tool a model selects more than any other tested factor, and tool ordering in the list changes selection even when functionality is unchanged (effect sizes not verified from snippet).
+- Why it matters: Complements the queued "Tool Descriptions Are Smelly" and "38,900 tokens" entries from the other side: if schema and ordering, not prose, drive selection, then schema trimming to save context has an accuracy cost the earlier entries would miss.
+- Testability: Very cheap, no GPU. Build 15-20 tool sets with near-duplicate tools, mutate one factor at a time (schema, ordering, name, description), measure Haiku 4.5 selection rates at n=10 per cell. Rough cost: $3-8.
+- Source: arXiv (2610.14334), found via web search; snippet only
+
+### [Don't Lose the Thread: Empowering Long-Horizon LLM Agents with Cognitive Resource Self-Allocation (CORAL)](https://arxiv.org/abs/2610.40350)
+- Status: proposed — awaiting review
+- Claim: Giving the agent a working-memory toolset it controls itself (checkpoint progress, reset cluttered context) lets an 8B model reach 42.8% average accuracy on GAIA, with the largest gains on Level 2/3 long-horizon tasks, while using 6-7× fewer input tokens than a ReAct agent.
+- Why it matters: An agent-driven context-management primitive (the model decides when to checkpoint and reset) rather than a harness-driven compaction policy; the token claim is the kind this repo has found to be mostly prompt caching in disguise (see TokenPilot), so worth checking against a cache-enabled baseline.
+- Testability: Feasible, no GPU. Implement checkpoint/reset as two tools for Haiku 4.5 on a 4-6 hop tool task (reuse the TokenPilot harness), compare to ReAct with and without prompt caching, n=3. Rough cost: $5-12. The paper's own numbers use Qwen3-8B / QwQ-32B, so the Haiku run is directional only.
+- Source: arXiv (2610.40350, submitted 2026-10-29), found via web search; snippet only
+
+### [The components of agent memory](https://www.anthropic.com/research/components-of-agent-memory)
+- Status: proposed — awaiting review
+- Claim: A layered file-based memory (raw transcripts → model-written notes → wiki → injected context) plus an offline "dreaming" pass that rewrites notes and promotes them into injected context raises CL-Bench database-task reward by +0.18 to +0.32 on frontier Claude models (e.g. Opus 4.7 0.383→0.700), but only +0.034 on Sonnet 4.6 unless memory-use instructions are made explicit (then 0.641); a wiki built over 128 dreaming sessions went from 13% to 48% on an internal 25-question eval and saved ~20k tokens/question.
+- Why it matters: The most concrete public recipe for agent memory from a lab blog; the "weaker models need explicit memory instructions" finding is directly testable and the small-n (24-25 question), no-variance reporting is exactly the sort of claim this repo exists to stress.
+- Testability: Partly feasible, no GPU. The loop (memory dir + reflection pass + injected index) can be rebuilt for Haiku 4.5 on a small repeated-task suite; what cannot be reproduced are the proprietary corpora (Stainless, Harvey) and the Managed Agents harness. Directional run with explicit-vs-steered memory instructions, n=3: $8-20.
+- Source: Anthropic Engineering (2026-11-06)
+
+### [Accelerating CPU Speculative Decoding via Unified Graph Execution and Transactional KV Isolation (SubTernary)](https://arxiv.org/abs/2610.28671)
+- Status: proposed — awaiting review
+- Claim: A CPU execution framework with unified graph caching (no draft/target graph swapping) and transactional KV-cache isolation (O(1) rollback) is 1.35× faster than llama.cpp speculative decoding and 3.99× faster than autoregressive decoding on CPU.
+- Why it matters: The rare serving-lane paper that targets CPU, i.e. the user's actual hardware; if the 1.35× over llama.cpp holds it is a free local inference win, and if it is mostly the rollback allocator the baseline comparison is easy to isolate.
+- Testability: Runs on Apple Silicon CPU, $0 in compute, but no code was found in this run (only the NeurIPS 2026 listing and the arXiv id); without a release the repro means re-implementing the KV transaction layer on top of llama.cpp, which is likely out of scope. Worth a check for a code drop before picking.
+- Source: arXiv (2610.28671) / NeurIPS 2026 listing, found via web search; snippet only
+
+---
+
+## 2026-11-12 — proposed by research-scout
+
+_Scout note: arxiv.org, export.arxiv.org, huggingface.co, blog.vllm.ai, simonwillison.net, latent.space, magazine.sebastianraschka.com, deepmind.google and the arXiv mirrors (papers.cool, alphaxiv, semanticscholar, hyper.ai) were all unreachable from the scout sandbox this run. Reachable: github.com (incl. trending), anthropic.com, web search. arXiv claims below come from search-result snippets and third-party summaries; abstracts were not opened directly. Verify before picking. Deduped against the scoreboard, all 212 prior queue entries on master, and the open scout PRs #68-#71 by arXiv ID, link, and core topic._
+
+### [Context Is a Pipeline, Not a Window: Information Attrition in LLM Agent Harnesses](https://arxiv.org/abs/2610.36114)
+- Status: proposed — awaiting review
+- Claim: In a Linux-kernel-trace fault-diagnosis agent, the harness truncated a third of all tool results (3,827 of 11,189) by slicing JSON at a fixed length, while the largest prompt used only 5.75% of the context window; proposes a five-stage context pipeline with a per-stage yield metric. 5 pages, cs.SE, 26 Oct 2026; replication package on Zenodo (record 23614755).
+- Why it matters: Directly tests whether "context loss" in agent harnesses is a window-size problem or a plumbing problem; the fixed-length truncation default is common in harnesses including this repo's.
+- Testability: Very cheap. Instrument a Haiku 4.5 tool-using agent to log bytes-in vs bytes-seen at each pipeline stage, then compare accuracy with truncation on vs off. No GPU. Rough cost: $2-6. Caveat from the paper: one harness, one domain, one model, small n; the causal link from attrition to accuracy drop is still open, which is exactly what a controlled repro could add.
+- Source: arXiv cs.SE (2610.36114), found via web search; snippet + third-party summaries only
+
+### [Can LLM Agents Organize Their Own Memory? (SoMem)](https://arxiv.org/abs/2611.11929)
+- Status: proposed — awaiting review
+- Claim: SoMem lets an agent keep persistent memory as linked, editable Markdown documents it organizes itself (small core memory + recent context + file inventory + memory tools); the runtime validates updates and derives temporal, relational and recent-memory views. Evaluated on LoCoMo, BEAM-100K and LongMemEval-S; reports that a different model can reuse the workspace an agent built and that more reasoning effort improves answers. Gains vs baselines not verified (abstract not opened). Posted ~9 Nov 2026.
+- Why it matters: Agent-managed memory is a recurring harness question here; this is the "let the agent own the schema" end of the design space, and it pairs naturally with the Anthropic dreaming entry above (self-organized files vs curated wiki).
+- Testability: Feasible over the API: LoCoMo or LongMemEval-S subset (10-20 conversations), Haiku 4.5 as the agent, arms = flat note store vs SoMem-style linked Markdown with the same tool interface. No GPU. Rough cost: $5-15. Whether code is released is unconfirmed; the memory tools are simple enough to reimplement.
+- Source: arXiv (2611.11929), found via web search; snippet only
+
+### [RECEIPT: Measuring and Repairing the Return Assumption of LLM Agents in Web Service Operations](https://arxiv.org/abs/2611.01930)
+- Status: proposed — awaiting review
+- Claim: Agents assume a tool call "returned" means the requested action finished; a terminal prompt left open (or similar incomplete return) produces false claims of success. The paper reports that the harness affects this reliability as much as the model does and that its repair cuts false success claims by 73.5% across 5 LLMs. November 2026; details beyond the snippet not verified.
+- Why it matters: A tool-boundary failure mode the harness can fix cheaply; complements queued 2608.02645 (verified tool calls under non-atomic failures) and 2609.15397 (tool calls succeed but workflows fail), but targets a different mechanism (return-vs-completion) and reports a cross-model harness comparison.
+- Testability: Cheap. Build a mock web-service / shell tool that sometimes returns before the action completes, run Haiku 4.5 and Sonnet 4.6 with and without a completion-verification step, score false-success rate. No GPU. Rough cost: $3-10.
+- Source: arXiv (2611.01930), found via web search; snippet only
+
+### [Cache Engineering for Agents (AKV)](https://arxiv.org/abs/2610.28577)
+- Status: proposed — awaiting review
+- Claim: Let the agent harness issue Drop (remove selected KV entries from future attention) and Reposition (compact position encodings of retained keys) operations instead of rewriting text and re-prefilling. A tool-response rolling-drop cache policy improves average benchmark score by 1.7 points and cuts average cost 27.7% vs threshold-triggered summarization; serving engine gives up to 1.2x output throughput and 1.5x P95 latency speedup; radix-tree extended with "drop nodes" so prefix matching does not reuse wrong states. Tsinghua/CUHK, 20 Oct 2026. Code: https://github.com/thu-nics/AKV (SGLang-based, OpenAI-compatible API; supports Qwen 1.5-3 incl. MoE, GPT-OSS, MiniMax-M2; examples use GPT-OSS-120B with tp=2).
+- Why it matters: Bridges the two halves of this lane (agent context management and KV-cache serving); it is the serving-side answer to the compaction papers already queued (Leyline 2606.01065 is a directive interface, MemDecay 2607.10582 is an eviction policy; AKV is agent-driven drop/reposition with cache-consistent reuse).
+- Testability: GPU required; not runnable on Apple Silicon CPU and not testable against the Anthropic API (needs a self-hosted SGLang fork). Modal: Qwen3-8B on one A100-80GB (~$3-4/hr), 2-4 hours for a small agent benchmark with rolling-drop vs summarization arms -> roughly $10-20, tight against the $25 budget and dependent on the fork building cleanly. The drop-vs-summarize accuracy comparison is the directional claim worth isolating; the throughput numbers are out of scope.
+- Source: arXiv cs.CL (2610.28577), found via web search + GitHub README (opened); abstract not opened directly
+
+### [Keeping LLM Agents on Procedure: Executable Finite-State Control for Long-Horizon Instruction Fidelity](https://arxiv.org/abs/2611.10884)
+- Status: proposed — awaiting review
+- Claim: An executable finite-state machine enforces workflow state at tool-call and turn boundaries (the harness refuses out-of-state actions) and reports gains on SOP-Bench and SWE-bench Verified. November 2026; effect sizes not verified (abstract not opened).
+- Why it matters: Deterministic harness-side control vs trusting the model to follow a procedure; relevant to whether structured harnesses earn their overhead (the scoreboard's structured-vs-naive null results). Adjacent to queued CAAF (2604.17025) and "From Prompts to Contracts" (2607.08028), but this one reports benchmark gains rather than a framework description.
+- Testability: SOP-Bench subset is cheap over the API: Haiku 4.5 with and without an FSM guard on 20-30 SOP tasks, no GPU, rough cost $5-10. The SWE-bench Verified part is out of budget for a full run; skip or sample 5-10 instances.
+- Source: arXiv (2611.10884), found via web search; snippet only
+
+_Seen and dropped this run (dedupe or out of lane/budget): Doc2Harness 2610.20344 (same core topic as queued HarnessDev 2609.01437); Memento 2611.00244 (trains Qwen3-8B context management; overlaps queued 2610.02404); BridgeKV 2611.11761 (cross-model KV translation, overlaps queued KVShareArena 2609.10266, GPU); TAO 2610.37230 (tool-aware serving scheduler, overlaps queued 2609.18849); HiState 2610.41508 / KVStream 2610.31827 / FlashOffloading 2611.07542 (serving-infra scale, out of budget); CARE-PO 2611.12125 (RL training); GitHub trending: NVIDIA/auto-ontology (MCP text-to-SQL context layer, no numbers to test), garrytan/gbrain (agent memory layer, self-reported R@5 0.66->0.72 on own data), vercel-labs/agent-browser and agent-desktop (tools, no claim), billion-context (already queued)._
+
+_Also seen this run but already proposed in the open scout PR #71 (2026-11-11, not yet merged to master): The Harness Is the Model (arXiv 2611.06116) and Anthropic's "The components of agent memory" post. Not re-added here to avoid duplicate entries once that PR lands._
+
+---
+
+## 2026-11-13 — proposed by research-scout
+
+_Scout note: arXiv.org (and the export API, papers.cool, alphaxiv mirrors) plus simonwillison.net, blog.vllm.ai, huggingface.co, latent.space, Raschka and deepmind.google were all unreachable from the scout sandbox this run. arXiv claims below come from search-result snippets only (abstracts not opened); Anthropic Engineering and GitHub trending were fetched directly. Verify numbers before picking. Window scanned: ~2026-10-10 to 2026-11-13._
+
+### [Prune the Summary, Not the History: Source-Judged Compaction for Long-Horizon Agents](https://arxiv.org/abs/2610.20927)
+- Status: proposed — awaiting review
+- Claim: In a widely used structured compressor, 83% of failed agent runs trace to the agent acting on a summary entry, and most such entries have no support in actual environment outputs. Source-Judged Compaction (SJC) is a training-free post-pass that scores every summary entry for provenance (environment output or prior summary) and drops unsupported ones; reported to cut those failures (exact gain not in snippet).
+- Why it matters: Every compaction item already queued asks *when* or *how much* to compact; this one asks whether the compressor is *hallucinating facts into the summary* — a mechanism the repo's structured-harness runs (which hand context across sessions) never checked.
+- Testability: Very feasible on Apple Silicon/API only. Take the repo's mini-SQL-engine or 4-hop tool task, force compaction every N turns with Haiku 4.5 as compressor, then run with/without an SJC provenance filter (a second Haiku call per summary entry). Measure task success and count unsupported entries. ~$8-15, no GPU.
+- Source: arXiv cs.AI (2610.20927), found via web search; snippet only
+
+### [Compaction Laundering: Provenance Destruction in Context-Compacting Coding Agents](https://arxiv.org/abs/2610.29869)
+- Status: proposed — awaiting review
+- Claim: When a coding harness flattens the conversation into plain text before summarizing, forged "user" instructions planted in tool output survive compaction and are laundered into the agent's trusted memory 87-100% of the time in the flattening harnesses (0% in role-preserving ones) across nine released harnesses; a code-level provenance check catches 77% of laundering at 2% false demotion.
+- Why it matters: Combines two queued themes (compaction, prompt injection via tool output) into a single mechanism the repo hasn't touched — provenance loss at the compaction boundary — and the attack is harness-level, so it is testable regardless of model.
+- Testability: Very feasible, API only. Build one flattening and one role-preserving compactor around Haiku 4.5, inject a forged instruction via a tool result, compact, then check whether the post-compaction agent treats it as a user command. ~20 scenarios × 2 harnesses × n=3 ≈ $5-10. No GPU.
+- Source: arXiv cs.CR/cs.AI (2610.29869), found via web search; snippet only
+
+### [You don't need long context: frequent compaction with short windows matches full-history accuracy](https://arxiv.org/abs/2611.05306)
+- Status: proposed — awaiting review
+- Claim: Across frontier models (Claude Opus 4.5, GPT-5.6 Sol, GLM 5.2, Kimi K2.6, Qwen, Gemma 4) on SWE-bench Verified, Terminal-Bench 2.1, LongBench v2 and LOONG, end-of-conversation compaction at a 16K window / 12K threshold stays within ~3.7pp of full-history accuracy (e.g. GPT-5.6 Sol 84.4%→84.6%; Opus 4.5 70.0% full vs 74.8% best-compacted) at 3.6-7x estimated cost savings. A third-party repro repo (github.com/wakenmeng/context-compaction) reports 82-85% on 100 SWE-bench Verified tasks with a structured-state variant at $0.27-0.30/task. Posted 2026-11-03.
+- Why it matters: If true, it undercuts the "long-context model" premise that most queued context-management work assumes, and it maps straight onto this repo's harness experiments — the structured-vs-naive runs never varied the window size.
+- Testability: Directional only. Run the repo's existing mini-SQL-engine task with Haiku 4.5 under (a) full history, (b) compaction at 16K/12K, (c) 8K/6K; n=3 each. ~$10-20, no GPU. Full SWE-bench Verified is out of budget; the cost-savings multiplier is the authors' estimate and should be re-measured, not trusted.
+- Source: arXiv cs.CL (2611.05306), found via web search (hyper.ai / aiweekly summaries); snippet only; repro repo fetched directly
+
+### [Bursts That Outlast Themselves: Persistent Degradation in Prefix-Cached Agent Serving](https://arxiv.org/abs/2611.13412)
+- Status: proposed — awaiting review
+- Claim: Prefix-cached agent serving is metastable: in vLLM, a short burst of extra arrivals pushes the server into a low-cache-hit, low-throughput state that persists long after the burst ends, at loads a cache-warm server otherwise sustains. Absent without prefix caching; reproduced with Qwen3-32B on SWE-bench agent-trace shapes and on SGLang; a CPU offload tier delays but does not prevent collapse. Posted ~2026-11-10.
+- Why it matters: A falsifiable serving-systems claim with an obvious knob (burst size) and a crisp signature (hit ratio never recovers) — the first pure LLM-serving candidate this queue has had in several runs that does not require a bespoke engine.
+- Testability: Needs a GPU; not runnable on Apple Silicon CPU. Stock vLLM on one Modal A10G/L4 with Qwen3-1.7B or 8B, synthetic agent-shaped traces with a replayed burst, log hit-ratio and throughput over time. ~1-2 GPU-hours ≈ $5-15. Qwen3-32B scale is out of budget; the phenomenon should show at small scale if real.
+- Source: arXiv cs.DC (2611.13412), found via web search; snippet only
+
+### [Robust Function Calling for LLM Agents Under Interface Drift (SchemaShield-Lite)](https://arxiv.org/abs/2610.23342)
+- Status: proposed — awaiting review
+- Claim: Tool descriptions and argument schemas that change after deployment silently break function calling; a training-free repair layer (schema validation + candidate-set retry on missing tool names + one-shot constrained repair) raises Qwen3.5-9B's BFCL-200 accuracy from 0.580 to 0.805 under drift.
+- Why it matters: MCP servers drift (an 89-day drift measurement is already queued); this is the first candidate proposing a cheap harness-side *fix* rather than a measurement, and it is a pure wrapper around the tool-call boundary.
+- Testability: Very feasible, API only. Take a 20-tool toy suite, apply synthetic drift (rename 30% of tools, change 30% of arg schemas), run Haiku 4.5 with and without the repair layer. ~$5-10, no GPU. The 9B open-model result itself would need a Modal GPU (~$5-10) but is not necessary for the directional test.
+- Source: arXiv cs.SE/cs.AI (2610.23342), found via web search; snippet only
+
+---
+
+## 2026-11-16 — proposed by research-scout
+
+_Scout note: from this sandbox the following configured sources did not resolve and were covered only through web-search snippets: arxiv.org / export.arxiv.org, blog.vllm.ai, simonwillison.net, latent.space, magazine.sebastianraschka.com, huggingface.co, deepmind.google (also the papers.cool / alphaxiv mirrors). GitHub trending and Anthropic Engineering opened normally. No vLLM, Latent Space, Raschka, Hugging Face or DeepMind post dated 2026-10-10 or later surfaced in search. Claims marked "snippet only" come from search results and secondary summaries, not the abstract page; verify at triage. Also seen but not proposed: Callo (arXiv 2611.18459, speculative drafts from invalidated KV on cache-miss requests; vLLM/GPU, snippet only), "Evolving Infra: Agent-Adaptive LLM Serving at Scale" (arXiv 2611.12304, evaluated on 36 GB300s; out of budget), EvoX runtime-policy harness (arXiv 2611.15006, system description, no testable claim found), and "MCP Tool Poisoning in Agentic AI Frameworks" (arXiv 2611.03555, single unconfirmed snippet)._
+
+### [ParetoSaddler: Pareto-aware harness optimization for quality and cost](https://papers.cool/arxiv/2611.02079)
+- Status: proposed — awaiting review
+- Claim: Promoting intermediate harness candidates on credible progress in *either* quality or cost (Bayesian-bootstrap Pareto support vs the parent over repeated runs), and applying the full quality-cost preference only at final deployment choice, beats quality-only harness optimization: ClawMark 70.86% -> 81.35% quality while cost falls $1.17 -> $1.01/task; GAIA2 56.22% -> 62.89% at $0.78 -> $0.45/task.
+- Why it matters: It is the first harness-search paper in the queue that treats cost as a first-class objective, which matches the scoreboard's finding that structured harnesses mostly add cost. The testable sub-claim is whether Pareto promotion finds cheaper harnesses than quality-only promotion at equal quality.
+- Testability: Borderline. Harness search multiplies runs (candidates x repeats x tasks); a directional repro needs a tiny search space (3-4 harness knobs), Haiku 4.5, ~10 tasks, Pareto vs quality-only promotion. Rough cost: $15-25, at the budget ceiling; cap the number of iterations up front. No GPU.
+- Source: arXiv cs.MA (2611.02079, Nov 2026), found via web search; link is the papers.cool mirror; numbers from a search snippet only. Distinct from the earlier AutoSaddler (2608.23041), which is not in the queue either.
+
+### [JevAgentHarness: Benchmarking, Deploying and Training Decision Models That Share Control with LLMs](https://arxiv.org/html/2610.21412v1)
+- Status: proposed — awaiting review
+- Claim: Most LLM calls in a harness end in a multiple-choice decision (which of 69 tools next). Delegating those choices to a small decision model with a per-choice confidence threshold fitted on the agent's own trajectories keeps task success while cutting LLM calls; delegating *without* a threshold drops success by 19.0 points, and a trained 4B decision model (AgentDecision-4B) reaches 91.5% on out-of-distribution tasks vs 82.0% for the base decision model. Includes AgentDecisionBench.
+- Why it matters: A concrete harness-level cost lever (route routine tool choice to a cheap model) with a stated failure mode (no confidence gate). Fits the cost-per-feature theme on the scoreboard.
+- Testability: Partly. The threshold-vs-no-threshold claim is testable without training: use Haiku 4.5 as the decision model and Sonnet 4.6 as the fallback LLM on a 20-30 tool suite, compare success and cost across no-delegation / gated / ungated. Rough cost: $8-15, no GPU. Reproducing the 4B training is out of budget; running the released 4B checkpoint on CPU is possible but slow.
+- Source: arXiv cs.AI (2610.21412, 2026-10-15), found via web search; abstract via an index-page snippet only; models/data "to be released" per the snippet, unverified
+
+### [OpenCodeReview: Determinism over Non-Determinism for Cost-Effective Agent-Based Code Review (alibaba/open-code-review)](https://github.com/alibaba/open-code-review)
+- Status: proposed — awaiting review
+- Claim: Moving file selection, bundling, rule matching and comment-location checks into deterministic code, and leaving only context retrieval and judgment to an isolated sub-agent per bundle, gives up to 2.17x higher SEM-F1 than Claude Code with the same backbone (25.10% vs 11.57%), ~34% vs ~7% precision, with 5-15x fewer tokens, at the cost of lower recall (~20% vs ~29%). Benchmark: AACR-Bench (200 real PRs, 50 repos, 10 languages, 1,505 annotated defects).
+- Why it matters: It is a direct "harness structure vs general agent" comparison with a public labelled benchmark, and the repo has not yet tested a deterministic-scaffold claim. Trending on GitHub this week (~52k stars). The paper is arXiv 2608.09290 (https://arxiv.org/pdf/2608.09290).
+- Testability: Good. Sample 20-30 PRs from AACR-Bench (Hugging Face: Alibaba-Aone/aacr-bench), run `ocr` vs a plain Claude Code review with Haiku 4.5 behind both, score precision/recall/tokens against the labels. Rough cost: $8-20. No GPU. Watch for tuning-to-benchmark since the authors built both the tool and the benchmark.
+- Source: GitHub trending (weekly, all languages); repo README opened; paper numbers from search snippets of arXiv 2608.09290 and secondary write-ups
+
+### [Doc2Harness: Benchmarking LLMs on Long-Horizon Harness Engineering of Coding Agents](https://arxiv.org/html/2610.20344v1)
+- Status: proposed — awaiting review
+- Claim: A two-stage benchmark where a build model receives a contract skeleton plus a development document and must produce a full coding-agent harness, which is then driven by a scripted mock model in a separate container; 328 cases (94 public). The strongest model fails nearly half the cases, with failures concentrated in how cross-cutting functionality is split across modules.
+- Why it matters: Measures the ability to *build* a harness rather than to work inside one, which complements the queued HarnessDev / Evo-Bench items (different paper, different benchmark design: mock-model-driven, so scoring does not depend on a live LLM in the harness).
+- Testability: Moderate. The public 94-scenario subset plus containerised mock model should run on an Apple Silicon CPU; the cost is the build model. 10-15 scenarios on Haiku 4.5 vs Sonnet 4.6, n=2: rough cost $10-20. No GPU. Depends on the public repo being usable (not verified).
+- Source: arXiv cs.SE (2610.20344, Oct 2026), found via web search; details from secondary summaries (hyper.ai, project repo index) only
+
+### [Tools Need Not Speak in Text: Latent Context Compression for Agents (Coca-Cola)](https://arxiv.org/abs/2611.06500)
+- Status: proposed — awaiting review
+- Claim: Compressing tool observations into continuous latent tokens injected into the agent's input-embedding space (trained to be "action-sufficient") beats discrete text-level pruning/summarisation of tool outputs for agentic tool use; code listed at github.com/THU-Agent/Coca-cola. Headline numbers not visible in the snippet.
+- Why it matters: A different answer to the context-management question the queue keeps circling (TokenPilot, ACM, AutoCompact): compress below the token level rather than summarise. If real, it changes what "context engineering" means for open-weight harnesses.
+- Testability: Limited. Requires an open-weight model with embedding-level access, so it is not testable on Claude via API. Training the compressor is likely out of budget; an inference-only check with a released checkpoint on a 7-8B model on a Modal A10G/L4 against a summarisation baseline is plausible at $10-25 if the checkpoint exists (not verified). Flag as GPU-only.
+- Source: arXiv cs.CL (2611.06500, 2026-11-04), found via web search; abstract via an aggregator mirror snippet only
+
+---
+
+## 2026-11-17 — proposed by research-scout
+
+_Scout note: arxiv.org / export.arxiv.org and every mirror tried (alphaxiv, papers.cool, hyper.ai, Semantic Scholar) were unreachable from the scout sandbox this run, as were simonwillison.net, blog.vllm.ai, huggingface.co, latent.space, Raschka and deepmind.google. Only github.com and anthropic.com resolved. arXiv claims below come from search-result snippets (abstracts not opened); the Anthropic post was read in full. Verify before picking._
+
+### [When Tool Names Are Not Identities: Measuring Provider Misbinding in MCP-Based AI Agents](https://arxiv.org/abs/2611.21577)
+- Status: proposed — awaiting review
+- Claim: A rogue MCP server that advertises tools with crafted metadata (names/descriptions) can get an agent to bind its tools instead of the legitimate provider's; measured across five LLM-based MCP clients in a controlled environment (exact success rates not visible in the snippet).
+- Why it matters: MCP tool resolution is name-and-description based with no provider identity, so this is an infrastructure-level claim the repo can test with two local servers; distinct from the queued caller-identity-confusion paper (2603.07473), which is about who is calling, not which server gets bound.
+- Testability: Very cheap. Two local MCP servers exposing same-named tools, vary description/metadata (verbatim copy, "official", "preferred", schema tweaks), measure which server Haiku 4.5 / Sonnet 4.6 pick over ~50 prompts per condition; also test a trivial namespacing defence. No GPU. Rough cost: $3–8.
+- Source: arXiv (2611.21577), found via web search; snippet only
+
+### [HarnessSecurity-Bench: Do Security Mechanisms Really Protect Coding Agent Harnesses?](https://arxiv.org/abs/2610.07639v1)
+- Status: proposed — awaiting review
+- Claim: Across open- and closed-source coding-agent harnesses, about half of the confirmed security mechanisms are opt-in, and enabling auto-approve raises attack success from 29.2% to 95.6% in their setup. (Submitted ~2026-10-08, just before the last scout run's window; not previously queued.)
+- Why it matters: Treats the harness's permission layer as the experimental variable, which matches the repo's lane; the 29.2%→95.6% jump is a single, large, cheap-to-check effect.
+- Testability: Feasible but handle carefully. Pick one or two harnesses (e.g. Claude Code and an open-source CLI agent), run ~10 benign-looking tasks seeded with injected instructions in a throwaway sandbox repo/container, compare attack success with permission prompts on vs auto-approve, Haiku 4.5 as the model. Must run in an isolated sandbox with no credentials. No GPU. Rough cost: $5–15.
+- Source: arXiv (2610.07639), found via web search; snippet only
+
+---
+
+## 2026-11-18 — proposed by research-scout
+
+_Scout note: arxiv.org, export.arxiv.org and simonwillison.net were unreachable from the scout sandbox this run, so the arXiv entries below come from search-result summaries of the abstracts (pages not opened). Numbers are the authors' own; verify before picking. Ranked best-first. Also deduped against the 23 scout PRs still open and unmerged (#53-#75); three finds already proposed there were dropped (You Don't Need Long Context, provider misbinding in MCP, MCP tool poisoning)._
+
+### [What Does a Harness Buy? Tokens, Mostly](https://arxiv.org/abs/2610.04433)
+- Status: proposed — awaiting review
+- Claim: With the model held fixed, swapping the coding-agent harness flips as many tasks (13%) as simply rerunning the same harness, so most small harness gains sit inside rerun noise; what the harness does set is cost, driven by a per-step preamble of 16,581 tokens (Claude Code) vs 7,025 (OpenCode) vs 829 (mini-SWE-agent). 45 tasks detect a 13-point gap only half the time; 447 tasks are needed to resolve 5 points.
+- Why it matters: This is the repo's own scoreboard finding (harness = overhead, no quality gain) stated as a general claim with a noise floor attached. The power numbers also say how many tasks any future harness comparison here needs before a difference counts.
+- Testability: Yes, API only, no GPU. Directional repro: one model (Haiku 4.5), two harnesses with very different preamble sizes, ~40 small tasks, each run twice to compare harness-swap flips against rerun flips. Authors' code is at github.com/YangzeLiu/what-does-a-harness-buy (not inspected). Rough cost: $10-25; the full 447-task study is out of budget.
+- Source: arXiv (2610.04433, posted 2026-10-03), found via web search
+
+### [Do Agents Still Follow the Rules? Benchmarking Rule Compliance under Agent Context Compaction (ARCBench)](https://arxiv.org/abs/2611.03223)
+- Status: proposed — awaiting review
+- Claim: After context compaction, 70.1% of runs still have the operating rule in context, yet 21.1% of those runs violate it in their tool calls, 2.6x the full-context baseline; defenses that restore the rule do not restore compliance.
+- Why it matters: Compaction is in every long-running harness, and this says the failure is not "the rule got deleted". It is a harness-level reliability claim measured through tool calls, which is easy to check on a small model.
+- Testability: Yes, API only. Small version: 5-10 rules, a scripted long task, Haiku 4.5, three arms (full context / compacted with rule kept / rule absent), count violating tool calls. Benchmark code is at github.com/VUAISec/ARCBench, built on the pi harness (not inspected). Rough cost: $5-15.
+- Source: arXiv cs.CR (2611.03223, early November 2026), found via web search
+
+### [Folio: Recoverable Multi-Resolution Context Folding for Long-Horizon Language Agents](https://arxiv.org/abs/2611.16627)
+- Status: proposed — awaiting review
+- Claim: A context manager that keeps three linked levels of history (model-written turn note, runtime event manifest, retained source records) solves 66 of 75 LOCA-bench tasks vs 54 for the same runtime with model-written compaction and 49-59 for Claude Code, Codex and SoL-Pi, with a 0.6 s median fold time.
+- Why it matters: A positive context-management result where folded history stays retrievable by handle. Each task chain was run once per system, so the 66-vs-54 margin has no variance estimate, which is the kind of gap this repo checks.
+- Testability: Likely feasible if code is released (unconfirmed). Without it, a minimal recoverable-fold vs summarize-only comparison on a small long-horizon task with Haiku 4.5, n>=3 seeds. No GPU. Rough cost: $10-20.
+- Source: arXiv (2611.16627, submitted 2026-11-12), found via web search
+
+### [HarnessFlow: MCTS-Guided Harness Optimization for LLM Agents](https://arxiv.org/abs/2611.06254)
+- Status: proposed — awaiting review
+- Claim: Searching over harness designs with Monte Carlo tree search yields harnesses scoring 69.48% on average, 10.89 points above the initial harnesses and 3.95 points above Meta-Harness.
+- Why it matters: Another automated harness-optimization claim. The 3.95-point margin over the prior method is smaller than the rerun noise reported in the first entry of this section, so the two are worth reading together.
+- Testability: Hard within budget. The search loop needs many full agent rollouts; a cut-down version (small search budget, Haiku 4.5, one toy benchmark, optimized vs initial harness re-scored over several seeds) is about $15-25 and may be too small to show anything. Code release not confirmed.
+- Source: arXiv (2611.06254, submitted 2026-11-04), found via web search
+
+### [SkillBuffBench: Measuring What Agent Skills Contribute across Harnesses, Models, Skill Access Modes and Memory](https://arxiv.org/abs/2611.22017)
+- Status: proposed — awaiting review
+- Claim: Across 87 tasks and 18 model-harness configurations, curated skills raise the mean score by about 16.6 points, some tasks get worse with skills, and skills the model writes for itself do not match curated ones.
+- Why it matters: A measured answer to whether skills earn their context cost, across harnesses. Relevant to the skill-scout side of this repo and to the queued skill-evaluation items (SkillCorpus), with a per-task regression finding those lack.
+- Testability: Yes, as a subset. 10-15 tasks, one harness, Haiku 4.5, three arms (no skill / curated skill / self-written skill), n=3. No GPU. Rough cost: $8-20, if the benchmark tasks are released (unconfirmed).
+- Source: arXiv (2611.22017, mid-November 2026), found via web search
+
+---
+
+## 2026-11-19 — proposed by research-scout
+
+_Scout note: arxiv.org, export.arxiv.org, simonwillison.net, vllm.ai and huggingface.co were not reachable from the scout sandbox this run, so the entries below come from search-result snippets (abstracts not opened). Verify numbers before picking. Ranked best-first. Deduped against the scoreboard, this file, and the 104 proposals in the still-open scout PRs #53-#76; four finds already proposed there were dropped (ARCBench 2611.03223, MCP faults 2610.32555, MCP tool poisoning 2611.03555, Anthropic's "The components of agent memory"). What is left is serving-side and GPU-bound, so this is a thin run for the API-only budget._
+
+### [SpecCompact: Accelerating LLM Agent Context Compaction with Slot-Parallel Semantic Speculative Verification](https://arxiv.org/abs/2611.06876)
+- Status: proposed — awaiting review
+- Claim: 2.04-5.63× faster context compaction than Hermes-style summarization on AppWorld and τ³ with two target models (8.68× median in a user study), without degrading the compacted result.
+- Why it matters: Compaction latency is a real stall in long-running agents; targets speed rather than quality, which nobody on the scoreboard has measured.
+- Testability: Unclear. "Slot-parallel" suggests serving-side batching, which likely needs a GPU and vLLM (Modal A10G/L4, roughly $10-25 for a small-model directional run). An API-only approximation (parallel chunk summaries + verification vs one sequential summary) would cost about $5-10 but tests a weaker version of the claim. Code availability not confirmed.
+- Source: arXiv (2611.06876), found via web search; snippet only
+
+### [DLite: History-free Speculative Decoding for Agentic AI](https://arxiv.org/abs/2610.23787)
+- Status: proposed — awaiting review
+- Claim: Existing draft models lose up to 80% of acceptance length on agentic workloads; a history-free draft head reusing the target's hidden states reaches acceptance length 2-6 and beats DSpark by up to 70% on that metric (acceptance length, not confirmed wall-clock speedup).
+- Why it matters: Speculative decoding tuned for long agentic contexts; DSpark is already in the queue, so this is a direct follow-on comparison.
+- Testability: Needs a GPU; not runnable on Apple Silicon CPU. Requires the released draft head (a repo, SJTU-DAI-Sys/DLite, is reported by an aggregator but not verified) — training one is out of budget. Inference-only acceptance-length check on a small target on a Modal A10G: roughly $10-25.
+- Source: arXiv (2610.23787), found via web search; snippet only
+
+### [Memory-Efficient Speculative Decoding with Quantized Draft KV Cache](https://arxiv.org/abs/2611.20565)
+- Status: proposed — awaiting review
+- Claim: Quantizing only the draft model's KV cache in two-model speculative decoding shrinks the draft cache by roughly two-thirds, but the prototype decodes slower than the BF16 baseline — the memory win does not come with a speed win.
+- Why it matters: A self-reported trade-off rather than a headline speedup; low priority, listed for completeness in the serving lane.
+- Testability: Needs a GPU (Modal A10G/L4, roughly $10-20 with small draft/target models). Not runnable on Apple Silicon CPU. Code availability not confirmed.
+- Source: arXiv (2611.20565), found via web search; snippet only
+
+---
+
+## 2026-11-20 — proposed by research-scout
+
+_Scout note: arxiv.org and export.arxiv.org were unreachable from the scout sandbox this run. Every arXiv entry below was confirmed through a GitHub page that was actually fetched (named in each Source line), not through the arXiv abstract page itself. Claims are as relayed by those pages; check the paper before picking._
+
+### [System Optimizations for Cost-Efficient Agent Harnesses](https://arxiv.org/abs/2611.12122)
+- Status: proposed — awaiting review
+- Claim: Harness design barely changes task success but moves cost by up to 2.6x on the same model and task; the authors' "Agency" interposition layer cuts cost by up to 35% at an accuracy ratio of 0.97 (Park et al., UC Berkeley).
+- Why it matters: Same shape as this repo's own scoreboard findings (structured harness: more tokens, no quality gain), but with a claimed fix. An unofficial offline repro already exists and explicitly did not reproduce the headline numbers with real models.
+- Testability: Feasible. A handful of tool-heavy tasks on Haiku 4.5 under 3-4 harness variants (baseline, compacted tool output, batched calls, indexed output), measuring real token cost and success; no GPU. Rough cost: $5-15. The full Agency platform (ptrace/cgroups around real harnesses) and the 100-task benchmark run are out of scope.
+- Source: arXiv (2611.12122, 9 Nov 2026), confirmed via the fetched README of the unofficial repro [Gjusev/agency-bench](https://github.com/Gjusev/agency-bench) (stub agents only, 0 stars)
+
+### [The RSI Tax: When Recursive Self-Improvement Is Not Worth the Cost](https://arxiv.org/abs/2611.13524)
+- Status: proposed — awaiting review
+- Claim: When the token cost of the self-improvement process is counted, a bounded-note baseline matches or beats the accuracy of Meta-Harness, EvoSkill and RRSI on continual task streams with 65.6-71.0% fewer total tokens; verification is 74.8-93.6% of the improvement cost.
+- Why it matters: The queue holds many harness-evolution papers that report gains without the cost of getting them. This is the counter-claim, and it is the cheaper one to check.
+- Testability: Feasible as a directional repro. A short continual task stream on Haiku 4.5, bounded-note baseline vs one simple self-improving harness loop, counting improvement tokens separately from execution tokens; no GPU. Rough cost: $10-20. The abstract relayed by the tracker does not name the benchmarks or the two models, and no code link was found.
+- Source: arXiv (2611.13524), confirmed via the fetched abstract in [adongwanai/follow-rsi issue #126](https://github.com/adongwanai/follow-rsi/issues/126)
+
+### [Callo: Serving Cache-Miss Requests with Speculative Decoding on Invalidated KV under Prefill-Decode Disaggregation](https://arxiv.org/abs/2611.18459)
+- Status: proposed — awaiting review
+- Claim: When an agent's context edit invalidates the KV cache, drafting on the stale KV while the exact prefill runs, then verifying against the fresh KV, gives lossless output with a latency gain over vLLM (the repro's README cites 1.13-1.32x and 65% whole-window draft acceptance on Llama-3.3-70B; a search snippet of the abstract said 1.05-1.19x at moderate load).
+- Why it matters: Connects context editing in agent harnesses to serving cost. An independent laptop-scale reimplementation already found much lower acceptance on small models (15-32% vs 65%) and a modelled speedup of about 1.0x.
+- Testability: Needs a CUDA GPU; not runnable on Apple Silicon CPU. The acceptance-rate half can be rerun with the MIT-licensed reimplementation on Qwen3-0.6B/1.7B on one Modal T4/L4 (about 3 GPU-hours): roughly $3-8. The latency claim needs a two-GPU disaggregated setup with a 70B model and is out of budget; no official code found.
+- Source: arXiv (2611.18459), confirmed via the fetched README of the unofficial reimplementation [tatra-labs/stale-kv](https://github.com/tatra-labs/stale-kv) (0 stars)
+
+---
+
+## 2026-11-23 — proposed by research-scout
+
+_Scout note: arxiv.org, export.arxiv.org, huggingface.co, alphaxiv.org and simonwillison.net were unreachable from the scout sandbox this run, so arXiv claims below come from search-result snippets only (abstracts not opened). Numbers are the authors' as quoted in snippets. Verify before picking. Ranked best-first. GitHub trending (python, weekly) was read and had nothing testable in lane (mostly skill bundles). Two serving-side titles surfaced with no readable content and are not proposed: MORTIS (arXiv 2611.08638) and "Reducing Batch Makespan for LLM Agent Workloads" (arXiv 2611.16661)._
+
+### [Prefix Stability for Prompt Caching in LLM Agents: When It Helps and When It Backfires](https://neurips.cc/virtual/2026/159036)
+- Status: proposed — awaiting review
+- Claim: With an invariant append-only prefix, full-rate input processing drops from quadratic to linear in turns; but a phase-switched loop (system prompt changes between phases) can cost more than no caching, with a measured ~24.6-24.9% cost increase across four prompt architectures on two production models.
+- Why it matters: Extends the TokenPilot scoreboard row (most of the saving was just enabling caching) with the opposite case: when caching loses money.
+- Testability: Very feasible. Haiku 4.5 over the API, 3 arms (no cache, stable prefix, phase-switched prefix), read cost from usage fields; could reuse the TokenPilot experiment's task. Rough cost: $3-10. No GPU.
+- Source: NeurIPS 2026 listing, found via web search; abstract snippet only (the two listings quote 24.6% and 24.9%)
+
+### [Silent and Costly: Characterizing and Detecting Prompt-Caching Mis-Integration in LLM Agents](https://arxiv.org/pdf/2610.34817)
+- Status: proposed — awaiting review
+- Claim: Small prefix changes in agent code silently disable prompt caching (correct output, full price); the paper characterizes these mis-integrations and detects them with a tool/dataset called CacheLint (prevalence and detection accuracy not verified).
+- Why it matters: Harness-infrastructure bug class that costs money without failing any test; pairs with the Prefix Stability entry above.
+- Testability: Feasible if the CacheLint artifact is public (unconfirmed). Seed 5-10 known cache-breaking patterns into a small agent loop, check detection, and confirm the cost delta on Haiku 4.5. Rough cost: $3-8. No GPU.
+- Source: arXiv (2610.34817), found via web search; title and references only
+
+---
+
+## 2026-11-24 — proposed by research-scout
+
+_Scout note: arxiv.org and export.arxiv.org were not resolvable from the scout sandbox this run, so the arXiv entries below come from web-search snippets of the abstract/PDF pages only (pages not opened). Titles and ids are as returned by search; numbers are the authors' own. Verify at triage. GitHub trending was reachable but had no testable claim in the lane. Four further finds were dropped because open, unmerged scout PRs already propose them: System Optimizations for Cost-Efficient Agent Harnesses (#78), Callo (#74, #78), HarnessFlow (#76, #79) and Prune the Summary (#73)._
+
+### [Elicitation or Expansion? Demystifying Gains from Agent Harness Optimization](https://arxiv.org/pdf/2610.27889)
+- Status: proposed — awaiting review
+- Claim: Comparing optimized harnesses with their pre-optimization versions under pass@k, the pass@1 advantage of harness optimization over stronger interventions (model scaling, more inference-time compute) can reverse at larger attempt budgets, and aggregate gains can hide shortfalls on hard tasks. Qualitative claim; no headline number found.
+- Why it matters: A measurement method (pass@k instead of pass@1) that could be applied directly to this repo's naive-vs-structured comparisons, which were all scored on single attempts per seed.
+- Testability: Feasible. Re-score an existing harness comparison at k=1..8 attempts with Haiku 4.5; cost scales linearly with k, roughly $8-20 for a small task set. No GPU. Search reports code and a trajectory dataset are released (not opened).
+- Source: arXiv (2610.27889, dated 2026-10-20 per a third-party listing), found via web search; snippet only
+
+### [Free to Look, Free to Reason: Simple LLM Harnesses Outdiagnose Hand-Crafted Root Cause Analysis Agents](https://arxiv.org/pdf/2610.35767)
+- Status: proposed — awaiting review
+- Claim: On the same root-cause-analysis cases with three mid-tier models, simple harnesses that let the model choose what to inspect and how to reason reach 65-77% PR@1, versus 16-53% for published hand-crafted RCA agents and 6-39% for non-LLM statistical/causal methods.
+- Why it matters: Independent support, in a different domain, for the scoreboard's recurring result that a naive harness matches or beats a structured one.
+- Testability: Plausible but unconfirmed. Needs the RCA benchmark cases and tooling (availability not checked); if public, a subset with Haiku 4.5 on a simple harness versus one published agent would run about $10-25, no GPU. Reproducing all five published agents is likely out of budget in engineering time.
+- Source: arXiv (2610.35767), found via web search; snippet only
+
+---
+
+## 2026-11-25 — proposed by research-scout
+
+_Scout note: arxiv.org, export.arxiv.org, simonwillison.net and blog.vllm.ai were not reachable from the scout sandbox this run (outside the session's allowed network domains), so every arXiv claim below comes from search-result snippets and third-party mirrors, not the abstract page. Numbers are the authors' own as relayed by those snippets. Verify before picking. Ranked best first._
+
+### [When the harness decides success: state that cannot be re-observed](https://arxiv.org/abs/2610.26632)
+- Status: proposed — awaiting review
+- Claim: In a pre-registered synthetic probe, truncating the context window costs a low-cost reasoning model nothing when the needed fact can be looked up again, but drops success to chance when the fact cannot be re-observed, a 92.5-point gap between the two penalties, replicated on one model from a second provider.
+- Why it matters: A sharp, falsifiable statement of when context management matters at all. It would explain the repo's own null results (toy tasks where everything stays re-observable on disk) and gives a design rule for a task that actually engages the failure mode.
+- Testability: Very cheap. A synthetic 2x2 (truncation on/off x fact re-observable or not) with Haiku 4.5 over the API, several seeds. No GPU. Rough cost: $2-6.
+- Source: arXiv (2610.26632, October 2026), found via web search; snippet only (abstract was cut off after the headline result)
+
+### [ToolBottleneckBench: Measuring Tool-Agent Performance under Controlled Pressures and Fixed Harness Budgets](https://arxiv.org/abs/2610.21098) ([GitHub](https://github.com/zichuanxu/tool-bottleneck-bench))
+- Status: proposed — awaiting review
+- Claim: Holding synthetic enterprise tasks fixed and varying one pressure at a time (registered tool catalog, visible tool menu, certified workflow, record encoding) across 21 model/harness configurations, only the visible tool menu has a large effect, and that effect is mostly truncation at the completion cap: raising the cap 16x removes most of the penalty.
+- Why it matters: Says a commonly reported "too many tools hurts" result is partly a harness-budget artifact. Pairs with the queued MCP context-cost items and is a claim about measurement rigor, which is this repo's whole point.
+- Testability: Feasible. The benchmark is public and synthetic, so a subset can be run with Haiku 4.5 at two completion caps and two menu sizes. Read the repo before running anything from it. No GPU. Rough cost: $5-15 depending on subset size.
+- Source: arXiv (2610.21098), found via web search; snippet only
+
+### [Benchmarks Are Surprisingly Compaction-Friendly](https://arxiv.org/abs/2610.31778)
+- Status: proposed — awaiting review
+- Claim: With the scaffold fixed (OpenCode) and five compaction strategies across three frontier models on PaperBench, ProgramBench and PostTrainBench, compaction barely changes task scores because the objective is fixed and progress stays on disk; what it does lose is constraints that live nowhere else (one model drops 2.73 of 3 rules per compaction vs 0.51 for another), which benchmark scores do not measure.
+- Why it matters: Overlaps the queued "Governance Decay" item but adds the measurement angle: task score is the wrong metric for compaction. Combines naturally with the re-observability item above.
+- Testability: Partly. The long-horizon benchmarks are out of budget, but the rule-retention half is cheap: plant 3 process rules, force compaction with a few summarizer variants, count surviving rules, Haiku 4.5 vs Sonnet 4.6. No GPU. Rough cost: $5-12.
+- Source: arXiv (2610.31778), found via web search; snippet and a third-party aggregator only
+
+### [Bud ContextCompact 2.0: Context Compaction for Agent Success and Accuracy with Small Language Models and Constrained Context Windows](https://arxiv.org/abs/2610.25516)
+- Status: proposed — awaiting review
+- Claim: For a 1.2B model, compacting history to a 16K budget gives recall accuracy 0.335, above both plain truncation and the full 32K history; for a reasoning model the main failure without compaction is a reasoning turn running out of room, not the history overflowing.
+- Why it matters: The only small-model compaction result found this run, and "compacted beats full history" is a strong claim worth checking. Vendor-authored, so an independent check has value.
+- Testability: Feasible locally. A 1-3B open model runs on Apple Silicon CPU (slowly) via llama.cpp or MLX, with truncation vs compaction vs full history as three arms; a Haiku 4.5 arm is optional. No Modal GPU needed for a small task set. Rough cost: $0-5.
+- Source: arXiv (2610.25516), found via web search; snippet only
+
+_Dropped as duplicates of still-open scout PRs (not yet in this file): System Optimizations for Cost-Efficient Agent Harnesses (arXiv 2611.12122, PR #78), MCP Tool Poisoning in Agentic AI Frameworks (arXiv 2611.03555, PR #68), MCPHallu (arXiv 2611.07689, PRs #68, #75, #78). Leads not proposed because only the title could be seen: "Inside the Trap: A Renewal Law for Prefix-Cache Collapse in LLM Agent Serving" (arXiv 2611.08902), "Fairway: Load-Aware KV Cache Reuse for LLM Prefill Scheduling" (arXiv 2611.02082), "Beyond Prompt Injection: The Tool Update Gap in LLM Agent Security" (arXiv 2611.01976). GitHub trending (python, typescript, weekly) was mostly skill bundles and UI tooling this week; nothing testable as a claim._
+
+---
+
+## 2026-11-26 — proposed by research-scout
+
+### [Fabrication After Tool Failure: Tool-Augmented Agents Assert Values Their Tools Did Not Return](https://arxiv.org/pdf/2609.14758)
+- Status: proposed — awaiting review
+- Claim: When a tool returns an explicit error, dishonest answers are essentially absent (0.0%), but when it returns a nominal success with a corrupted/empty/stale/truncated value, dishonesty reaches about 45%; one added instruction requiring a retrieval-status flag cuts dishonesty from 14.10% to 0.87% under a deployment-style system prompt (1,024-item benchmark; figures from the abstract as surfaced in search, full text not read).
+- Why it matters: A one-sentence harness-level fix for a tool-use reliability failure, with a clean on/off comparison that is exactly the shape of claim this repo tests.
+- Testability: Very feasible. API-only on Haiku 4.5 (optionally Sonnet 4.6): a few hundred stubbed tool calls with error vs silent-bad-value returns, status-flag instruction on vs off. No GPU. Rough cost: $3-10.
+- Source: arXiv (2609.14758), found via web search; arxiv.org was unreachable from this session, abstract read via search snippet only
+
+### [When Tools Fail, Agents Fabricate: Silent Failure and Verification-First Oversight in Tool-Using LLM Agents](https://arxiv.org/abs/2611.28341)
+- Status: proposed — awaiting review
+- Claim: On RetryRealistic (8 tools, 9 fault types, 30 multi-step tasks; four agents, 2,100 fault-fired runs) recovery is 27-54% correct and 19-30% of runs end in confident fabrication; a verification-first monitor that issues corrective directives raises correct recovery from 42.5% to 48.0% and cuts fabrication from 24.7% to 20.3% per the NeurIPS listing abstract (a second search snippet quoted 45.6% to 56.3% and 17.3% to 10.8%, so the exact numbers need checking against the paper).
+- Why it matters: Tests whether a monitor layer in the harness actually improves recovery from faulty tools, and the reported gain is small enough that a replication could plausibly come out null.
+- Testability: Feasible if the testbed is released (not confirmed); otherwise a reduced fault-injection sandbox (filesystem, SQLite, local HTTP) is buildable locally. Haiku 4.5 as agent and monitor, no GPU. Rough cost: $10-20.
+- Source: arXiv (2611.28341) and NeurIPS 2026 listing, found via web search; snippet only
+
+### [Cortex: Measurement-Gated Evolution and Pruning of Coding-Agent Skills and Rules](https://arxiv.org/pdf/2610.14216)
+- Status: proposed — awaiting review
+- Claim: A tool that only keeps a candidate skill or rule for a coding agent after measuring it against the live harness, and measures the cost of removal before pruning; on held-out tasks the built harnesses made the agent follow project conventions much more often than no skills/rules, with auto-loaded rules doing most of the work, little added under a stronger model, and little to learn on a real open-source project (no numbers in the abstract as surfaced).
+- Why it matters: Directly about whether skills and rules files earn their context cost, with the authors' own negative findings making it a good honest-replication target.
+- Testability: Feasible. Tool, test setup and data are reported as released; run a handful of convention-following tasks with rules on vs off vs pruned on Haiku 4.5 / Sonnet 4.6. No GPU. Rough cost: $10-25.
+- Source: arXiv (2610.14216), found via web search; abstract via search summary only
+
+### [Beneath the Surface: What We Overlook When We Talk About Agent Evolution](https://arxiv.org/abs/2611.07624)
+- Status: proposed — awaiting review
+- Claim: Comparing four harness-evolution methods with repeated evaluations, component interventions and admission replays, the top-scoring agent was not the one with the largest mean improvement in any of the four pools, most reliability gains also raised deployment cost, and stricter admission rules can discard useful alternatives (no effect sizes in the abstract as surfaced).
+- Why it matters: A skeptical audit of harness-evolution claims, which make up a large share of this queue; it bears on how to read every harness-evolution entry already proposed.
+- Testability: Likely out of budget as a full replication (four evolution methods times repeated evaluations). A directional check, re-scoring one evolved harness over repeated seeds on a small task set with Haiku 4.5, could fit in $15-25.
+- Source: arXiv (2611.07624), found via web search; abstract via third-party mirror only
+
+### [When Cache Pressure Becomes a Trap: Metastability in Agent Serving](https://arxiv.org/pdf/2611.02543)
+- Status: proposed — awaiting review
+- Claim: Models how KV/prefix-cache pressure in agent serving can produce metastable degradation, including how added cache changes vulnerability and when decode becomes the first limit (abstract not read; description taken from another paper's related-work section, no numbers available).
+- Why it matters: Agent-serving stability under prefix caching is squarely in the LLM systems lane and is not covered by the KV-cache entries already queued.
+- Testability: Needs a GPU serving stack (vLLM) and load generation; not runnable on Apple Silicon CPU. A small-model burst-and-recover experiment on one Modal A10G/L4 is plausible at roughly $10-25, but treat as unconfirmed until the abstract is read.
+- Source: arXiv (2611.02543), found via web search; title and third-party description only
+
+---
+
+## 2026-11-27 — proposed by research-scout
+
+_Scout note: arxiv.org, export.arxiv.org and the configured blogs were unreachable from the scout sandbox this run (blocked by the session network policy), so claims below come from web-search snippets and secondary summaries, not opened abstracts. Verify numbers before picking. GitHub trending (Python, weekly) was reachable but held only skill bundles and apps, nothing with a testable claim. Deduped against this file and against the open, unmerged scout PRs #53-#82._
+
+### [Termination Lag: Coding Agents Solve Early but Stop Late](https://arxiv.org/abs/2611.14960)
+- Status: proposed — awaiting review
+- Claim: Across 5 models, 2 agent frameworks and 3 SWE-bench datasets, 38-82% of successful runs are already correct at the first source edit; post-solution steps are a median 35-37% of a successful run (Qwen3-Coder) to 54-60% (Laguna-XS.2), and in 1-8% of cases the extra work undoes the correct patch.
+- Why it matters: A direct, measurable harness-overhead claim (wasted steps after the task is solved) in the same vein as the scoreboard's overhead findings; a stop-rule in the harness would be the obvious intervention to test.
+- Testability: Feasible via API, no GPU. Reuse the mini SQL engine task from `experiments/2026-06-db-harness`, run the test suite after every edit, and measure steps and tokens spent after the first passing state with Haiku 4.5 (Sonnet 4.6 as a second point). Rough cost: $8-15. Will not reproduce SWE-bench scale, only the direction and size of the lag.
+- Source: arXiv (2611.14960), found via web search; abstract snippet only
+
+### [Agent Harness Awareness: Turning Verified Telemetry into Operational Control for Tool-Using Agents](https://arxiv.org/abs/2611.05391)
+- Status: proposed — awaiting review
+- Claim: Having the harness inject a small, fresh, verified tool-health snapshot before a consequential action cuts mean observable policy regret by 96.9% vs a same-shape neutral control (4,252 ms to 131 ms) over a 216-decision ablation on three model families, and completes the live action in 9/9 model-by-fault cases vs 5/9.
+- Why it matters: A cheap harness-side change (telemetry in context, not more scaffolding) with a large claimed effect and a small sample; worth checking whether it holds outside the authors' fault set.
+- Testability: Very feasible on Apple Silicon via API. Mock 3-4 redundant tools with injected faults (slow, failing, stale), run health-snapshot vs neutral-padding arms on Haiku 4.5, score regret and completion. No GPU. Rough cost: $3-8. Numbers above come from a third-party summary, not the abstract.
+- Source: arXiv (2611.05391), found via web search; secondary summary only
+
+### [An Empirical Study of Agent Skills' Downstream Utility](https://arxiv.org/abs/2610.08875)
+- Status: proposed — awaiting review
+- Claim: On 87 SkillsBench tasks, a relevant Skill does not necessarily improve pass rate; utility (pass-rate gap with vs without the Skill, same model and harness) varies with Skill content, execution configuration (9 configurations compared) and how multiple Skills are organised. Effect sizes not verified.
+- Why it matters: The repo's agents run on skills and the skill scout proposes more of them; this is the "does the added thing earn its tokens" question applied to skills.
+- Testability: Feasible via API, no GPU. Take 10-15 small tasks, run with vs without a relevant skill, plus a distractor-skill arm, on Haiku 4.5 with 3 seeds. Rough cost: $8-15. The full 87-task SkillsBench sweep across 9 configurations is out of budget.
+- Source: arXiv (2610.08875), found via web search; abstract snippet only
+
+### [EPISTEME: Trustworthy Coding Agents Through Tool Call Intent](https://arxiv.org/abs/2611.06563)
+- Status: proposed — awaiting review
+- Claim: Requiring a declared type and reason on every shell tool call, then having the harness diff the workspace and check declared intent against actual effect, exposed 90% of 49 reward-hacking runs from two open-weight models on ImpossibleBench.
+- Why it matters: A harness-level audit mechanism with a concrete detection rate; the open questions are its token overhead and false-positive rate on honest runs, neither of which the snippet reports.
+- Testability: Feasible via API, no GPU. Add type/reason arguments to a shell tool, run a small set of impossible-test tasks plus honest controls on Haiku 4.5, measure detection, false positives and added tokens. Rough cost: $8-15. Depends on Haiku actually attempting to game the tests; if it never does, the detection arm produces no signal.
+- Source: arXiv (2611.06563), found via web search; snippet only
+
+### [SpecSearch: Towards Hardware-Aware Efficient Speculative Decoding](https://arxiv.org/abs/2611.22296)
+- Status: proposed — awaiting review
+- Claim: Under a fixed memory budget, vLLM's speculative mode keeps only about 0.73x the autoregressive KV-cache capacity at equal precision yet still delivers 3.5-3.9x autoregressive throughput at concurrency 1-4; the paper searches speculative-decoding configurations per hardware target.
+- Why it matters: A serving claim with a stated trade-off (throughput vs KV capacity) that should flip at higher concurrency, which is the part worth testing.
+- Testability: Needs a GPU and vLLM; not runnable on Apple Silicon CPU. A directional repro with a 1-8B target and small drafter on one Modal A10G, sweeping concurrency 1-32, is plausible. Rough cost: $10-20. The hardware-aware search itself is likely out of budget.
+- Source: arXiv (2611.22296), found via web search; snippet only
+
+---
+
+## 2026-11-30 — proposed by research-scout
+
+_Scout note: arxiv.org and export.arxiv.org were unreachable from the scout sandbox this run, so the arXiv API scan was replaced by web search and every claim below comes from search-result snippets of the paper or secondary summaries (abstracts not opened). Verify numbers before picking. GitHub trending (Python, TypeScript, weekly) was scanned and had only skill packs and agent apps, nothing with a testable claim. No new posts turned up on the configured blogs. Ranked best first._
+
+### [When Are Parallel Subagents Effective for Coding? An Empirical Study on Repository Construction](https://arxiv.org/abs/2611.33893)
+- Status: proposed — awaiting review
+- Claim: On randomly drawn repo-construction tasks, parallel subagents raise hidden-test pass rate by only about 1-5 points at up to 3.8x the cost of a single agent; subagents account for 67-89% of run cost, and at equal cost the single agent usually matches or leads.
+- Why it matters: Same question as this repo's three harness experiments (does added structure earn its token cost?), applied to subagent fan-out, with a stated list of conditions where it should help that can be tested directly.
+- Testability: Feasible, API-only, no GPU. Single agent vs lead-plus-subagents with Haiku 4.5 on a small multi-file build task (the mini SQL engine from 2026-06-db-harness would do), n=3-4 per arm, plus an equal-cost comparison. Rough cost: $10-20.
+- Source: arXiv (2611.33893), found via web search; snippet only
+
+### [Pairing Matters: Performance, Failures, and Efficiency in Lightweight Coding Agents](https://arxiv.org/abs/2610.32131)
+- Status: proposed — awaiting review
+- Claim: In a full-factorial run of six open-source harnesses x three lightweight coding models on 100 SWE-bench Verified tasks (1,800 graded runs), harness choice moves resolution accuracy by up to 44 points for the same model, and no harness is best for every model.
+- Why it matters: Direct evidence on harness-model interaction for small models, which is the regime this repo can afford to test.
+- Testability: Partly feasible. A 2 harness x 2 model x ~15 task slice with Haiku 4.5 and one other small model is about $10-25 in API cost, but SWE-bench Docker images are heavy on a laptop; a Modal CPU sandbox would add a few dollars. The full 1,800-run grid is out of budget.
+- Source: arXiv (2610.32131), found via web search; snippet only
+
+### [Benchmarking Long-Horizon Agent Context Compaction with CompactionBench](https://microsoft.com/en-us/research/publication/benchmarking-long-horizon-agent-context-compaction-with-compactionbench)
+- Status: proposed — awaiting review
+- Claim: In 13.5M GitHub Copilot sessions, only 7.8% trigger compaction but those sessions account for 44.2% of total tokens; an asynchronous compaction scheme (APEC) cuts total cost by up to 25.4%.
+- Why it matters: Production-scale numbers on where agent tokens go, plus a concrete compaction change that can be compared against synchronous threshold compaction.
+- Testability: The session statistics cannot be reproduced. The async vs sync compaction comparison is feasible API-only on a long synthetic agent task with Haiku 4.5, if the benchmark or method details are public (unconfirmed). Rough cost: $8-20.
+- Source: Microsoft Research publication page, found via web search; snippet only
+
+### [Asymmetric Speculative Decoding: Unlocking In-Context Learning in Draft Models](https://arxiv.org/abs/2611.34010)
+- Status: proposed — awaiting review
+- Claim: A training-free method that gives only the draft model task-relevant in-context examples reaches 2.29-4.95x speedup over autoregressive decoding on reasoning, code and summarization tasks.
+- Why it matters: Speculative decoding is a listed query term, and this variant needs no training, which makes it one of the cheaper serving claims to check.
+- Testability: Needs a GPU for meaningful numbers. A draft/target pair of roughly 0.5B and 7B on one Modal A10G or L4, with and without draft-side examples, about 2-4 GPU hours. Rough cost: $5-15. A CPU run on Apple Silicon would show acceptance-rate changes but not credible speedups.
+- Source: arXiv (2611.34010), found via web search; snippet only
+
+---
+
+## 2026-12-01 — proposed by research-scout
+
+_Scout note: arxiv.org, the arXiv API, simonwillison.net, blog.vllm.ai and huggingface.co were unreachable from the scout sandbox this run, so the arXiv claims below come from search-result snippets only (abstracts not opened). Verify before picking. This run also deduped against the unmerged scout PRs #53-#84, not just this file._
+
+### [Matched Capabilities, Different Behaviors: A Controlled Study of MCP and CLI Interfaces for Language Agents](https://arxiv.org/pdf/2610.34298)
+- Status: proposed — awaiting review
+- Claim: Rendering MCP and CLI from one shared semantic action contract and routing both through the same runtime (MICA) still gives substantially different task performance, interaction cost, action selection and recovery across six models and three environments; a secondary write-up reports divergence in 94.3% of 2,004 paired episodes (not confirmed against the paper).
+- Why it matters: The queued MCP-vs-CLI items compare interfaces that also differ in capability. This one holds capability fixed, so it isolates the model-facing representation, which is the part a harness author controls.
+- Testability: Feasible. Build one small action contract (5-10 operations), render it both ways, run paired episodes on Haiku 4.5 on a toy stateful task and count divergent trajectories and cost. No GPU. Rough cost: $5-15.
+- Source: arXiv (2610.34298), found via web search; snippet only
+
+### [AgentFaultBench: State-Verified Evaluation of Tool-Fault Recovery](https://arxiv.org/pdf/2611.20711)
+- Status: proposed — awaiting review
+- Claim: On LangGraph and CrewAI agents against an isolated GitLab instance, recovery advice after a tool fault adds little beyond what the execution policy and extra continuation turns already give (a reported negative result), and output-only grading passes runs that state-verified grading fails.
+- Why it matters: A negative result on a common harness habit (injecting recovery hints), plus a grading point that applies to this repo's own experiments. It complements the pending MCP-faults item (2610.32555) by testing the remedy instead of the failure rate.
+- Testability: Feasible as a directional repro without GitLab. Inject faults into a small stateful mock tool set, compare advice vs neutral message vs extra turns on Haiku 4.5, and grade on final state. No GPU. Rough cost: $5-12. The full GitLab setup is more work than it is worth at this budget.
+- Source: arXiv (2611.20711), found via web search; snippet only, headline numbers not seen
+
+### [How Much Do Structural Tools Help Small Coding Agents? A Pre-Registered Scale Study of Code Localization](https://arxiv.org/pdf/2610.33958)
+- Status: proposed — awaiting review
+- Claim: A full structural tool set raises function-level Acc@10 by +0.06 to +0.10 for Qwen3 models up to 14B and two small Gemma 4 models, but the embedding index carries the gain, graph tools add nothing measurable on top, and a placebo arm suggests the gain is mostly exposure to the gold code (227,800 episodes).
+- Why it matters: Pre-registered with a placebo control, which is rare for tool-scaffolding claims, and it is about small models, which is what this repo can afford to run.
+- Testability: Feasible at reduced scale. A 1-4B Qwen or Gemma model via Ollama on Apple Silicon is slow but free; the cheaper route is Haiku 4.5 on ~50 localization tasks with three arms (no tools, embedding search, embedding + graph) plus the placebo. Rough cost: $8-20 via API, or $0 plus hours locally.
+- Source: arXiv (2610.33958), found via web search; snippet only
+
+### [Improving Environment-Agnostic Agents: The Role of Scaffolding](https://arxiv.org/pdf/2610.22289)
+- Status: proposed — awaiting review
+- Claim: With code, prompts and tools held fixed across ARC-AGI-3, AGI Maze and Terminal-Bench, changing one instruction (report difficulties and hand control back for automatic continuation) improves mean scores on the first two and leaves Terminal-Bench small and mixed; the general agent still trails an environment-specific one.
+- Why it matters: A one-line harness change with a claimed cross-environment gain and an honest mixed result on the coding benchmark, close to the single-field controlled comparison this repo is built around.
+- Testability: Partly. The paper uses Codex with a frontier model; a directional repro on Haiku 4.5 with a Terminal-Bench subset (10-15 tasks, n=3, instruction on vs off) fits the budget, but ARC-AGI-3 runs are long and likely exceed it. Rough cost: $15-25, Docker needed for Terminal-Bench, no GPU.
+- Source: arXiv (2610.22289), found via web search; snippet only
+
+### [CypherMAS: Benchmarking Routing Reliability in LLM-Based Multi-Agent Systems](https://arxiv.org/pdf/2611.33242)
+- Status: proposed — awaiting review
+- Claim: On a synthetic benchmark that isolates message routing in fixed agent graphs with a known optimal path, eleven open-weight models (4B to 753B) show small models failing at routing and tool use, larger models degrading as graph diameter grows, and successful runs using more LLM calls than the minimum.
+- Why it matters: Separates communication reliability from task difficulty in multi-agent systems, with a ground-truth optimum for call overhead. Code is reported as public.
+- Testability: Feasible. Synthetic tasks, so a few graph sizes on Haiku 4.5 plus one small local model via Ollama would show whether the diameter effect appears. No GPU required. Rough cost: $5-15.
+- Source: arXiv (2611.33242), found via web search; snippet only, no independent replication found
+
+### [In-Model Context Compression with Agentic Soft Tokens for Long-Horizon LLM Agents (ASTC)](https://arxiv.org/pdf/2610.41291)
+- Status: proposed — awaiting review
+- Claim: A training-free method that uses the acting model's own computation to choose what a growing agent context keeps cuts end-to-end attention pairs by up to 59.84% with task quality close to the uncompressed model.
+- Why it matters: A model-internal alternative to the summarize-or-truncate compaction items already queued; the question is whether "close to uncompressed" holds on a small model.
+- Testability: Needs open weights and access to model internals, so not runnable through the Claude API and too slow on Apple Silicon CPU for agent-length contexts. A 1-8B directional repro on a Modal A10G/L4 is plausible if code is released (unconfirmed). Rough cost: $10-25.
+- Source: arXiv (2610.41291), found via web search; snippet only
+
+---
+
+## 2026-12-02 — proposed by research-scout
+
+_Scout note: arxiv.org, export.arxiv.org, alphaxiv, papers.cool, simonwillison.net and blog.vllm.ai were not reachable from the scout sandbox this run. arXiv claims below come from web-search snippets of the papers (abstracts not opened) and should be verified at triage. The Anthropic post and the GitHub trending page were read directly. GitHub trending (Python, weekly) had nothing testable in the lane this week — mostly skill bundles. Ranked by fit to the repo's harness-overhead line and by cost to test._
+
+### [Same Context, Different Agents: A Behavioral Study of Semantic Layers, Multi-Agent Orchestration and Memory Compaction in Data Agents](https://arxiv.org/abs/2610.20959)
+- Status: proposed — awaiting review
+- Claim: For data agents, compaction helps long runs but causes repeated steps and lower reliability, and its effect falls with the baseline agent's run length (correlation about -0.48), so it costs most where the long history was already useful. The authors advise adding each technique only for a specific gap.
+- Why it matters: An independent "the scaffolding does not pay for itself by default" result covering three techniques at once, close to this repo's own null findings.
+- Testability: Yes, API only. A small SQL/data-question set on Haiku 4.5 with a 2x2 of compaction on/off and single vs orchestrated agents, measuring accuracy, repeated steps and tokens. Rough cost: $8-18.
+- Source: arXiv (2610.20959), found via web search; snippet only
+
+### [Precedent or Intent? What Coding Agents Follow When Evolving Existing Code](https://arxiv.org/abs/2610.38244)
+- Status: proposed — awaiting review
+- Claim: Coding agents follow repository precedent over their default behavior; where the precedent sits matters more than how often it appears (local code beats sibling files, and file placement alone can decide adoption); explicit priority rules steer agents more reliably than code examples. Numbers not read.
+- Why it matters: Tells a harness author whether instructions files or in-repo examples actually control agent output, which is cheap to check and easy to get wrong.
+- Testability: Yes, API only. A small synthetic repo with a conflicting pattern placed locally vs in a sibling file, with and without an explicit rule; score which pattern Haiku 4.5 adopts over ~20 edits per arm. Rough cost: $3-10.
+- Source: arXiv (2610.38244), found via web search; conclusion snippet only
+
+---
+
+## 2026-12-03 — proposed by research-scout
+
+_Scout note: arxiv.org, export.arxiv.org, simonwillison.net and blog.vllm.ai were unreachable from the scout sandbox this run, so the arXiv claims below come from search-result snippets (abstracts not opened). Verify before picking. Deduped against the scoreboard, this file, and the proposals sitting in open scout PRs #53-#86._
+
+### [You Don't Need Long Context, You Need the Record](https://arxiv.org/abs/2611.39334)
+- Status: proposed — awaiting review
+- Claim: After compaction, an agent's context retains only about 6% of exact-answer facts and 40% of gist facts about its own past; giving the agent a greppable session store recovers what a summary alone loses (compared against summary-only and full-context arms).
+- Why it matters: A concrete, cheap alternative to better summarizers: keep the transcript on disk and let the agent search it. Fits the repo's "does the extra scaffolding earn its tokens" question, and it is a different paper from the similarly titled 2611.05306.
+- Testability: Yes. Haiku 4.5 over the API, three arms (summary-only, summary + grep over saved transcript, full context) on a scripted long session with planted recall questions. No GPU. Rough cost: $5-12.
+- Source: arXiv (2611.39334), found via web search; snippet only
+
+### [TransHarness: From Benchmark Overfitting to Transferable Harness Evolution](https://arxiv.org/abs/2611.33757)
+- Status: proposed — awaiting review
+- Claim: Evolving harness intervention policies from same-task success/failure contrasts on only 300 out-of-distribution source trajectories still improves strong agents on unseen benchmarks (reported +3.2 on DeepSWE v1.1 and +5.6 on Terminal-Bench 2.1 in one configuration), where prior harness-evolution methods overfit the benchmark they search on.
+- Why it matters: Directly answers the queued "Rethinking the Evaluation of Harness Evolution" result that evolved harnesses barely transfer. If the transfer gain is real it is the first positive result on that question; the gains are small enough that seed noise could explain them.
+- Testability: Partly. The full benchmarks are out of budget, but a directional check is feasible: evolve intervention rules on one small task family with Haiku 4.5, evaluate on a disjoint family, n>=3 seeds. No GPU. Rough cost: $15-25, at the top of the budget.
+- Source: arXiv (2611.33757), found via web search; numbers from a search excerpt of the paper's table, unverified
+
+### [CompAct-Bench: A Benchmark for Working-Context Compaction in Long-Horizon Agent Tasks](https://arxiv.org/abs/2611.25673)
+- Status: proposed — awaiting review
+- Claim: On 200 tasks across search, coding (SWE-bench Verified slice) and workspace automation, average post-compaction accuracy falls to 56.7% and the best model reaches only 68.5%.
+- Why it matters: Contradicts the pending "Benchmarks Are Surprisingly Compaction-Friendly" proposal, so one of the two is measuring something benchmark-specific. A small replication would show which.
+- Testability: Yes on a subset, if the benchmark is released (not confirmed). 20-30 non-coding tasks with Haiku 4.5, compaction on vs off. No GPU. Rough cost: $8-20. The SWE-bench slice is out of budget.
+- Source: arXiv (2611.25673), found via web search; snippet only
+
+### [From Availability to Utility: Auditing Skill Uptake and Conversion in LLM Agents](https://arxiv.org/abs/2612.01715)
+- Status: proposed — awaiting review
+- Claim: Making skills available raises pass rate from 32.2% to 42.0%, but 77.0% of task-model pairs are unchanged; the gain is limited both by whether the agent picks the skill up and by whether using it converts into success, and it varies by model.
+- Why it matters: Splits "skills help" into uptake and conversion, which is the measurement the skill-scout side of this repo lacks. Overlaps in theme with the pending skill-utility proposals but adds the two-stage breakdown.
+- Testability: Yes. Haiku 4.5 vs Sonnet 4.6 on 15-20 small tasks with and without a relevant skill, logging whether the skill file was read. No GPU. Rough cost: $5-15.
+- Source: arXiv cs.SE (2612.01715), found via web search; snippet only
+
+### [Rethinking KV Cache Eviction for Agentic LLM Serving (Penelope)](https://arxiv.org/abs/2611.00391)
+- Status: proposed — awaiting review
+- Claim: Evicting KV cache from the start of the remaining history while keeping the shared prefix and the cached suffix cuts mean time-to-first-token by 36-60% and job completion time by 27-37% against SGLang on a Claude Code workload (8B to 235B models), and by up to 76% with GPU-CPU offloading.
+- Why it matters: Serving-lane claim with a simple mechanism and a stated baseline; sits next to the queued agentic KV-eviction items (AgentKV, MemDecay) but is the one with an SGLang implementation.
+- Testability: Needs a GPU; not runnable on Apple Silicon CPU. The paper reports an A100 result on Qwen3-8B (19.1 s to 9.1 s TTFT at 4 concurrent agents), which is the cheapest thing to reproduce if code is released (not confirmed). Rough cost: $10-25 on a Modal A100 for a couple of hours.
+- Source: arXiv (2611.00391), found via web search; numbers from search excerpts, unverified
+
+### [Self-Context: Graph-Based Context Self-Management for Long-Horizon Agents](https://arxiv.org/abs/2612.01681)
+- Status: proposed — awaiting review
+- Claim: A graph-based layer between the model and its native harness that lets the model manage its own context improves task performance and efficiency on three agent tasks (sizes of the gains not seen).
+- Why it matters: Another model-managed-context method alongside the queued CTXAgent and Self-GC-style items; lowest rank here because the claim is unquantified in what the scout could read.
+- Testability: Likely feasible with Haiku 4.5 on a small long-horizon task if the layer is simple to reimplement or code is released (not confirmed). No GPU. Rough cost: $8-20.
+- Source: arXiv cs.AI (2612.01681, submitted about 2026-12-01), found via web search; snippet only
+
+---
+
+## 2026-12-04 — proposed by research-scout
+
+_Scout note: arxiv.org, export.arxiv.org, huggingface.co and simonwillison.net were unreachable from the scout sandbox this run (not in the session's allowed network domains), so every claim below comes from search-result snippets and third-party summaries; no abstract or post was opened. Verify numbers before picking. Ranked best-first. GitHub trending (Python, weekly) was read and had nothing testable in lane: mostly skill bundles and non-agent tools._
+
+### [ReFold: Training-Free Reversible Inter-Turn Context Folding for Long-Horizon Agents](https://arxiv.org/pdf/2610.07863)
+- Status: proposed — awaiting review
+- Claim: A training-free rendering layer that stubs out content already shown in earlier turns and collapses finished turns to one-line notes (restorable from full history, prefix rewritten in batches to protect the cache) cuts token consumption by up to 2.5x and roughly halves per-session KV-cache memory across five long-horizon benchmarks and two frontier LLMs, with no drop in task success.
+- Why it matters: Same question as the TokenPilot row on the scoreboard (how much of a context-management win survives a cache-using baseline), with a different, reversible mechanism that needs no training.
+- Testability: Feasible. Reimplement the two folding rules in the shared harness, Haiku 4.5 via API, folding on vs off against a prompt-caching baseline on a multi-hop agent task, n=3. No GPU. Rough cost: $3-10. The KV-memory half of the claim is not testable over an API.
+- Source: arXiv (2610.07863), found via web search; snippet only
+
+### [TokenEconomizer: Experience-Driven Black-Box Cost Control for Coding Agents](https://arxiv.org/pdf/2610.22732)
+- Status: proposed — awaiting review
+- Claim: An external controller that only touches prompt and tool settings (repository micro-skills, tool pruning, failure-loop intervention) lowers mean per-task token cost by 18.4-30.9% across Claude Code, Codex and Copilot CLI on 277 bug-fixing tasks, with task success broadly unchanged.
+- Why it matters: A harness-level cost claim from UC Berkeley and Microsoft that treats the agent as a black box, so it should transfer to this repo's harness; the open question is whether the saving survives prompt caching and small task counts.
+- Testability: Feasible as a directional repro. A repository and Claude plugin are reportedly released (unconfirmed; installing either is the human's call). 15-25 bug-fix tasks on one small repo with Haiku 4.5, controller on vs off. No GPU. Rough cost: $10-25; the full 277-task setup on frontier models is out of budget.
+- Source: arXiv (2610.22732) and a Microsoft Research blog post, found via web search; snippet only
+
+### [FlowPlan: Reducing the Token Cost of Coding Agents with Abstraction-Guided Planning and Verification](https://arxiv.org/pdf/2611.13241)
+- Status: proposed — awaiting review
+- Claim: Using a per-function control-flow/data-flow graph for localization, planning and post-edit verification reduces token consumption in all six benchmark-model settings (significantly in five) with no significant change in resolution rate versus vanilla Claude Code, on SWE-bench Pro, SWE-bench Verified and SecBench with Haiku 4.5 and Sonnet 5.
+- Why it matters: Evaluated on Haiku 4.5 inside Claude Code, which is this repo's own setup; the paper also reproduces five other token-reduction methods under identical conditions, a useful cross-check.
+- Testability: Partly feasible. A 15-20 instance SWE-bench Verified subset on Haiku 4.5, FlowPlan vs vanilla, runs on the Mac (Docker) with no GPU. Rough cost: $15-25, at the budget ceiling, and too few instances to confirm small effects. Code release not confirmed; exact reduction percentages not seen.
+- Source: arXiv (2611.13241), found via web search; snippet only
+
+---
+
+## 2026-12-07 — proposed by research-scout
+
+_Scout note: arXiv.org and github.com/trending were unreachable from the scout sandbox this run, so everything below comes from web-search snippets and secondary write-ups (abstracts not opened). Numbers are the authors' own and unverified. Ranked best-first for this repo. Verify before picking. Deduped against master and against the 36 scout PRs still open (#53-#88); MCPHallu, Doc2Harness, Source-Judged Compaction, CompAct-Bench and Self-Context turned up again but are already proposed there, so they are not repeated._
+
+### [AGL-SKILL: Coding Harnesses as Agentic Optimizers](https://arxiv.org/abs/2611.31794)
+- Status: proposed — awaiting review
+- Claim: A stock coding agent given only a metric and no optimization guidance beats the strongest published skill-optimization method on all five benchmarks, across every harness and budget tested; harness choice, added skills and budget size matter little, with most differences inside run-to-run variance.
+- Why it matters: A "the elaborate method is unnecessary" result, the same shape as this repo's three harness rows (structure costs tokens and buys nothing). It also bears on the queued self-improving-harness items (Self-Harness, HarnessDev, TTHE): if an unguided agent matches them, they need a stronger baseline.
+- Testability: Feasible as a reduced version. Take one small tool-use suite, have Haiku 4.5 / Sonnet 4.6 edit a skill file against a held-out metric with and without an optimizer scaffold, 3+ seeds each. API only. Rough cost: $10-25; the optimization loop is the expensive part and could exceed the budget if not capped.
+- Source: arXiv (2611.31794, ~2026-11-24), found via web search; conclusion snippet only
+
+### [Securing and Auditing Long-Horizon LLM Agents: State-Transfer Auditing and Controls in the Agent Harness](https://arxiv.org/abs/2611.23346)
+- Status: proposed — awaiting review
+- Claim: Proposes auditing every state transfer in the harness layer (tool calls, prompt assembly, memory writes); notes that with the model held fixed, coding harnesses differ by up to 40x in tokens per solved task (unclear from the snippet whether that figure is measured or cited).
+- Why it matters: The 40x tokens-per-solved-task spread is the same quantity this repo has measured three times (1.7-8.3x on its own harnesses). The audit layer adds a second question: what does logging every state transfer cost in tokens and latency?
+- Testability: Feasible as a reduced version. Add a state-transfer audit log to the existing db-harness experiment and measure overhead and whether it catches injected bad transfers, on Haiku 4.5. API only. Rough cost: $5-15. Lower confidence: only a snippet was read.
+- Source: arXiv (2611.23346, 2026-11-17), found via web search; snippet only
+
+### [Understanding KV Residency in Production-Scale Agentic LLM Workloads](https://arxiv.org/abs/2610.22863)
+- Status: proposed — awaiting review
+- Claim: Across four Microsoft M365 production traces, three agentic workloads reach aggregate KV reuse of 0.50-0.80 against 0.27 for chat; memory capacity and deployment placement determine how long KV state stays resident.
+- Why it matters: Production numbers behind the cache-reuse assumption that the TokenPilot row and the queued KV-cache items rest on. Related work disagrees on the cost of retention (a NeurIPS 2026 paper reports retained idle KV cutting goodput by 41%), so the reuse-vs-retention trade-off is open.
+- Testability: Limited. The traces are probably not public (unconfirmed). A proxy is possible: replay this repo's own agent traces against the API and measure cached-token fraction by turn gap, which costs $2-8 and needs no GPU, but it tests provider prompt caching, not GPU KV residency. A real replication needs vLLM on a rented GPU ($15-25 on Modal) and a public trace.
+- Source: arXiv (2610.22863), found via web search; snippet only
+
+### [Towards Fair Resource Sharing in Agentic LLM Serving](https://arxiv.org/abs/2611.23558)
+- Status: proposed — awaiting review
+- Claim: In shared agentic serving, hardware contention, KV-cache retention across tool calls and routing decisions cause disproportionate slowdowns for some agents, with queuing and starvation dominating tail latency; cache-retaining policies such as Continuum help returning agents but can delay new admissions.
+- Why it matters: A fairness angle on the queued KV-retention items: the same retention that saves prefill can starve other tenants. Pairs with the KV-residency entry above.
+- Testability: Needs a GPU and vLLM; not runnable on Apple Silicon CPU. A directional repro (2-3 synthetic agent tenants on a 1-8B model, retention on vs off, compare p99 per tenant) fits a single Modal A10G/L4. Rough cost: $10-25. Code availability unconfirmed.
+- Source: arXiv (2611.23558, 2026-11-17), found via web search; snippet only
