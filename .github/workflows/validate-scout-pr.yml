@@ -1,27 +1,19 @@
-name: Validate and merge scout PR
+name: Validate scout PR
 
-# The auto-merge gate for scout-run PRs, and the merge itself.
+# Gate for auto-merge: a scout-run PR is only allowed to append new proposals to queue.md. It
+# must not touch any other file, and it must not edit or remove a line that existed before the
+# PR (only additions). This keeps auto-merge safe under CLAUDE.md's rule that agents may
+# propose but never quietly change decided state. Any other PR fails this check by design and
+# needs a human (admin bypass) to merge.
 #
-# validate: a scout-run PR is only allowed to append new proposals to queue.md. It must not
-#   touch any other file, and it must not edit or remove a line that existed before the PR
-#   (only additions). This keeps auto-merge safe under CLAUDE.md's rule that agents may
-#   propose but never quietly change decided state. Any other PR fails this check by design
-#   and needs a human (admin bypass) to merge.
-# merge: once validate passes, squash-merges the PR, pinned to the exact commit that was
-#   validated, then rebuilds the dashboard.
-#
-# Trust model:
-# - pull_request_target runs this file as it exists on master, never the PR's copy, so a PR
-#   cannot rewrite its own gate.
-# - Nothing from the PR is checked out or executed. The diff is read through the GitHub API
-#   for the exact base and head commits of the event.
-# - Only branches of this repository are merged. PRs from forks are validated but left for a
-#   human.
+# This job is the required status check on master. It runs the PR's own copy of this file, so
+# it is not the last word: merge-scout-pr.yml, which does the merging, runs from master and
+# repeats the same test before it merges anything. Keep the two tests identical. (The name of
+# this workflow is what triggers merge-scout-pr.yml; rename both together.)
 
 on:
-  pull_request_target:
+  pull_request:
     branches: [master]
-    types: [opened, synchronize, reopened, ready_for_review]
 
 permissions: {}
 
@@ -40,6 +32,7 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           # Three-dot compare: what the PR changes relative to where it branched from master.
+          # Read through the API, so nothing from the PR is checked out or run.
           files=$(gh api "repos/$REPO/compare/$BASE_SHA...$HEAD_SHA" \
             --jq '[.files[] | {filename, status, additions, deletions}]')
           echo "Changed files:"
@@ -54,50 +47,3 @@ jobs:
             exit 1
           fi
           echo "OK: pure addition to queue.md."
-
-  merge:
-    needs: validate
-    # Same-repository branches only, so only someone with write access can open a PR that
-    # merges itself. Drafts wait until they are marked ready.
-    if: >-
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      !github.event.pull_request.draft
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      pull-requests: write
-      actions: write
-    # One merge at a time: every scout PR appends at the end of queue.md.
-    concurrency:
-      group: scout-merge
-      cancel-in-progress: false
-    steps:
-      - name: Squash-merge the validated commit
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          # --match-head-commit refuses the merge if the branch has moved since validation.
-          # The retries cover the few seconds GitHub can take to register the passed check.
-          for attempt in 1 2 3 4 5; do
-            if gh pr merge "$PR" --repo "$REPO" --squash --match-head-commit "$HEAD_SHA"; then
-              exit 0
-            fi
-            if [ "$(gh pr view "$PR" --repo "$REPO" --json state --jq .state)" = "MERGED" ]; then
-              exit 0
-            fi
-            echo "Merge attempt $attempt failed; retrying in 15s."
-            sleep 15
-          done
-          echo "::error::Could not merge PR #$PR. The usual cause is a conflict in queue.md with a run that merged first: merge master into the branch (or re-run the scout) and push."
-          exit 1
-
-      # A merge made with the workflow token does not start push-triggered workflows, so the
-      # dashboard deploy is started explicitly.
-      - name: Rebuild the dashboard
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-        run: gh workflow run deploy-dashboard.yml --repo "$REPO" --ref master
