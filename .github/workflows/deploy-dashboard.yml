@@ -12,8 +12,10 @@ on:
       - README.md
       - dashboard/**
       - .github/workflows/deploy-dashboard.yml
-  # Daily safety net, after the scout's scheduled run: a scout PR that auto-merges does not
-  # always produce a push event that starts this workflow.
+  # Daily safety net, after the scout's scheduled run. A scout PR merged by
+  # validate-scout-pr.yml produces no push event (merges made with the workflow token do not
+  # start other workflows), so that workflow starts this one through workflow_dispatch; the
+  # schedule covers the case where that step fails.
   schedule:
     - cron: "0 15 * * *"
   workflow_dispatch:

@@ -1,39 +1,103 @@
-name: Validate scout PR
+name: Validate and merge scout PR
 
-# Gate for auto-merge: a scout-run PR is only allowed to append new
-# proposals to queue.md. It must not touch any other file, and it must
-# not edit or remove a line that existed before the PR (only additions).
-# This keeps auto-merge safe under CLAUDE.md's rule that agents may
-# propose but never quietly change decided state.
+# The auto-merge gate for scout-run PRs, and the merge itself.
+#
+# validate: a scout-run PR is only allowed to append new proposals to queue.md. It must not
+#   touch any other file, and it must not edit or remove a line that existed before the PR
+#   (only additions). This keeps auto-merge safe under CLAUDE.md's rule that agents may
+#   propose but never quietly change decided state. Any other PR fails this check by design
+#   and needs a human (admin bypass) to merge.
+# merge: once validate passes, squash-merges the PR, pinned to the exact commit that was
+#   validated, then rebuilds the dashboard.
+#
+# Trust model:
+# - pull_request_target runs this file as it exists on master, never the PR's copy, so a PR
+#   cannot rewrite its own gate.
+# - Nothing from the PR is checked out or executed. The diff is read through the GitHub API
+#   for the exact base and head commits of the event.
+# - Only branches of this repository are merged. PRs from forks are validated but left for a
+#   human.
 
 on:
-  pull_request:
+  pull_request_target:
     branches: [master]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions: {}
 
 jobs:
   validate:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Only queue.md may change
+      - name: Only pure additions to queue.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          changed=$(git diff --name-only origin/${{ github.base_ref }}...HEAD)
+          # Three-dot compare: what the PR changes relative to where it branched from master.
+          files=$(gh api "repos/$REPO/compare/$BASE_SHA...$HEAD_SHA" \
+            --jq '[.files[] | {filename, status, additions, deletions}]')
           echo "Changed files:"
-          echo "$changed"
-          if [ "$changed" != "queue.md" ]; then
-            echo "::error::Scout PRs may only modify queue.md. Found: $changed"
-            exit 1
-          fi
+          echo "$files" | jq -r '.[] | "  \(.status)\t+\(.additions)/-\(.deletions)\t\(.filename)"'
 
-      - name: queue.md changes must be pure additions
-        run: |
-          removed=$(git diff --unified=0 origin/${{ github.base_ref }}...HEAD -- queue.md \
-            | grep -E '^-' | grep -vE '^(---|--- )' || true)
-          if [ -n "$removed" ]; then
-            echo "::error::Scout PRs may only add lines to queue.md, never edit or remove existing ones."
-            echo "$removed"
+          if ! echo "$files" | jq -e 'length == 1 and .[0].filename == "queue.md"' > /dev/null; then
+            echo "::error::Scout PRs may only modify queue.md."
             exit 1
           fi
+          if ! echo "$files" | jq -e '.[0].status == "modified" and .[0].deletions == 0 and .[0].additions > 0' > /dev/null; then
+            echo "::error::Scout PRs may only add lines to queue.md, never edit or remove existing ones."
+            exit 1
+          fi
+          echo "OK: pure addition to queue.md."
+
+  merge:
+    needs: validate
+    # Same-repository branches only, so only someone with write access can open a PR that
+    # merges itself. Drafts wait until they are marked ready.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    # One merge at a time: every scout PR appends at the end of queue.md.
+    concurrency:
+      group: scout-merge
+      cancel-in-progress: false
+    steps:
+      - name: Squash-merge the validated commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # --match-head-commit refuses the merge if the branch has moved since validation.
+          # The retries cover the few seconds GitHub can take to register the passed check.
+          for attempt in 1 2 3 4 5; do
+            if gh pr merge "$PR" --repo "$REPO" --squash --match-head-commit "$HEAD_SHA"; then
+              exit 0
+            fi
+            if [ "$(gh pr view "$PR" --repo "$REPO" --json state --jq .state)" = "MERGED" ]; then
+              exit 0
+            fi
+            echo "Merge attempt $attempt failed; retrying in 15s."
+            sleep 15
+          done
+          echo "::error::Could not merge PR #$PR. The usual cause is a conflict in queue.md with a run that merged first: merge master into the branch (or re-run the scout) and push."
+          exit 1
+
+      # A merge made with the workflow token does not start push-triggered workflows, so the
+      # dashboard deploy is started explicitly.
+      - name: Rebuild the dashboard
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: gh workflow run deploy-dashboard.yml --repo "$REPO" --ref master
