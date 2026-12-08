@@ -1,0 +1,97 @@
+name: Merge scout PR
+
+# Lands a scout-run PR once "Validate scout PR" has passed on it: squash-merges the PR, pinned
+# to the exact commit that was checked, then rebuilds the dashboard.
+#
+# Trust model:
+# - workflow_run always runs this file as it exists on master, never a PR's copy, so a PR
+#   cannot change what gets merged. (pull_request_target would do the same, but GitHub blocks
+#   it on public repositories by default.)
+# - The result of the validate run is not trusted on its own, because that run uses the PR's
+#   copy of its workflow. This job repeats the test here: exactly one changed file, queue.md,
+#   additions only. Keep it identical to the one in validate-scout-pr.yml.
+# - Nothing from the PR is checked out or executed. The diff is read through the GitHub API
+#   for the exact commit the validate run was for.
+# - Only branches of this repository are merged. PRs from forks are left for a human.
+
+on:
+  workflow_run:
+    workflows: ["Validate scout PR"]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  merge:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      BASE: ${{ github.event.repository.default_branch }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - name: Find the open PR for the validated commit
+        id: pr
+        run: |
+          number=$(gh api "repos/$REPO/commits/$HEAD_SHA/pulls" | jq -r \
+            --arg sha "$HEAD_SHA" --arg repo "$REPO" --arg base "$BASE" \
+            '[.[] | select(.state == "open" and .draft == false and .base.ref == $base
+                           and .head.sha == $sha and .head.repo.full_name == $repo)]
+             | .[0].number // empty')
+          if [ -z "$number" ]; then
+            echo "No open, ready PR from this repository has $HEAD_SHA as its head. Nothing to merge."
+          fi
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+
+      - name: Only pure additions to queue.md
+        if: steps.pr.outputs.number != ''
+        run: |
+          # Three-dot compare: what the commit changes relative to where it branched from master.
+          files=$(gh api "repos/$REPO/compare/$BASE...$HEAD_SHA" \
+            --jq '[.files[] | {filename, status, additions, deletions}]')
+          echo "Changed files:"
+          echo "$files" | jq -r '.[] | "  \(.status)\t+\(.additions)/-\(.deletions)\t\(.filename)"'
+
+          if ! echo "$files" | jq -e 'length == 1 and .[0].filename == "queue.md"' > /dev/null; then
+            echo "::error::Not merging: the PR changes something other than queue.md, although its validate check passed. Look at what the PR did to the validate workflow."
+            exit 1
+          fi
+          if ! echo "$files" | jq -e '.[0].status == "modified" and .[0].deletions == 0 and .[0].additions > 0' > /dev/null; then
+            echo "::error::Not merging: the PR edits or removes existing lines of queue.md, although its validate check passed."
+            exit 1
+          fi
+          echo "OK: pure addition to queue.md."
+
+      - name: Squash-merge the validated commit
+        if: steps.pr.outputs.number != ''
+        env:
+          PR: ${{ steps.pr.outputs.number }}
+        run: |
+          # --match-head-commit refuses the merge if the branch has moved since it was checked.
+          # The retries cover the few seconds GitHub can take to register the passed check.
+          for attempt in 1 2 3 4 5; do
+            if gh pr merge "$PR" --repo "$REPO" --squash --match-head-commit "$HEAD_SHA"; then
+              exit 0
+            fi
+            if [ "$(gh pr view "$PR" --repo "$REPO" --json state --jq .state)" = "MERGED" ]; then
+              exit 0
+            fi
+            echo "Merge attempt $attempt failed; retrying in 15s."
+            sleep 15
+          done
+          echo "::error::Could not merge PR #$PR. The usual cause is a conflict in queue.md with a run that merged first: merge $BASE into the branch (or re-run the scout) and push."
+          exit 1
+
+      # A merge made with the workflow token does not start push-triggered workflows, so the
+      # dashboard deploy is started explicitly.
+      - name: Rebuild the dashboard
+        if: steps.pr.outputs.number != ''
+        run: gh workflow run deploy-dashboard.yml --repo "$REPO" --ref "$BASE"

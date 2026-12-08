@@ -45,7 +45,12 @@ requires the human.
 - Subagents: `.claude/agents/research-scout.md`, `.claude/agents/skill-scout.md`
 - Invoke the scouts: `/scout-research`, `/scout-skills`
 - Experiment command: `/test-paper`  ·  Scoreboard: the table in `README.md`
-- Auto-merge gate for scout PRs: `.github/workflows/validate-scout-pr.yml`
+- Auto-merge for scout PRs: `.github/workflows/validate-scout-pr.yml` is the gate (the required
+  `validate` check); `.github/workflows/merge-scout-pr.yml` squash-merges a PR that passes and
+  rebuilds the dashboard. The merge workflow always runs `master`'s copy and repeats the gate's
+  test itself, so a PR can't change what gets merged. Nothing else merges scout PRs — if one
+  sits open, look at the latest "Merge scout PR" run in the Actions tab (usually a `queue.md`
+  conflict with a run that merged first).
 - Queue dashboard (read-only view of `queue.md` + the scoreboard, on GitHub Pages):
   `dashboard/build.py` + `dashboard/template.html`, deployed by
   `.github/workflows/deploy-dashboard.yml`. Preview locally with `python dashboard/build.py`
