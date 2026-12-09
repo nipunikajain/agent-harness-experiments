@@ -2781,3 +2781,44 @@ _Scout note: arXiv.org and github.com/trending were unreachable from the scout s
 - Why it matters: A fairness angle on the queued KV-retention items: the same retention that saves prefill can starve other tenants. Pairs with the KV-residency entry above.
 - Testability: Needs a GPU and vLLM; not runnable on Apple Silicon CPU. A directional repro (2-3 synthetic agent tenants on a 1-8B model, retention on vs off, compare p99 per tenant) fits a single Modal A10G/L4. Rough cost: $10-25. Code availability unconfirmed.
 - Source: arXiv (2611.23558, 2026-11-17), found via web search; snippet only
+
+---
+
+## 2026-12-08 — proposed by research-scout
+
+_Scout note: arxiv.org, export.arxiv.org, alphaxiv.org, neurips.cc, blog.vllm.ai, simonwillison.net and latent.space were unreachable from the scout sandbox this run (outside the session's allowed network domains). Every arXiv link below was returned by web search with a matching title, but no abstract page was opened, so the numbers are the authors' own as quoted in search snippets and are unverified. Deduped against this file and the README scoreboard only; open scout PRs could not be checked from here, so an overlap with an unmerged PR is possible. No 2612-numbered papers were indexed by search yet. GitHub trending (Python, weekly) and Anthropic Engineering were read and had nothing new and testable in lane. Ranked best-first._
+
+### [Context Has a Price: Adding and Removing Context for LLM Coding Agents under Prefix Caching](https://arxiv.org/pdf/2611.22238)
+- Status: proposed — awaiting review
+- Claim: Token count misjudges the cost of context decisions for coding agents, because cached prefixes are billed below fresh input and editing an earlier part of the prompt invalidates the cache from that point on; the paper prices both adding guidance and removing old history under prefix caching (effect sizes not seen in the snippet).
+- Why it matters: This is the general form of the TokenPilot row's finding (about four fifths of the headline saving was prompt caching, and the win reverses below the cache threshold). If the paper gives a cost model, the scoreboard result becomes a prediction that can be checked.
+- Testability: Feasible. Haiku 4.5 over the API on the existing referral-chain or db-harness task, three arms (append-only, remove old context, add guidance) with prompt caching on, comparing billed cost against raw token counts, n=3. No GPU. Rough cost: $3-10. Code release not confirmed.
+- Source: arXiv (2611.22238, 2026-11), found via web search; snippet only
+
+### [Agent in a Bottle: Can LLM Agents Turn Their Capabilities Into Cheap, Scalable Artifacts?](https://arxiv.org/pdf/2610.08775)
+- Status: proposed — awaiting review
+- Claim: On the BOTTLED benchmark, agents given a whole unlabelled workload and fixed time, compute and API budgets mostly fail to build a cheaper artifact (program or small model) that keeps their own quality: 48 of 60 runs score below the lower 95% bound of the same model's zero-shot performance, and 31 of 60 score below a plain distilled student. The best case keeps about 82% of zero-shot macro-F1 at roughly 1/657th of the cost.
+- Why it matters: A cost-versus-quality claim about agents with a largely negative result and a simple strong baseline (untuned distillation), which is the kind of claim this repo checks. Not covered by anything queued.
+- Testability: Feasible as a reduced version. One classification workload of a few thousand items, Haiku 4.5 and Sonnet 4.6 as the bottling agent under a capped API budget, compared with zero-shot labels on a sample and a small CPU-trained student. No GPU needed if the student is a linear or small encoder model. Rough cost: $10-25; the agent loop is the expensive part and needs a hard cap. Benchmark code availability unconfirmed.
+- Source: arXiv (2610.08775, 2026-10-06, University of Tübingen), found via web search; figures from secondary summaries
+
+### [Can your AI agent be cheaper? Investigating the effects of task specifications on token spend in agentic coding tasks](https://arxiv.org/pdf/2608.25399)
+- Status: proposed — awaiting review
+- Claim: How a coding task is specified changes agent token spend measurably, and the relative effect of prompt variations narrows as thinking effort rises; a simple predictor estimates token spend across specifications and effort levels from one cheap probe on an unseen task, to within 36% (measured on Kimi K3 at three effort levels).
+- Why it matters: The three harness rows varied the harness and held the task prompt fixed. This varies the prompt and holds the harness fixed, and the single-probe predictor would be useful for budgeting experiments here if it transfers to Claude models.
+- Testability: Feasible. 5-8 small coding tasks, 3-4 specification variants each, Haiku 4.5 with and without extended thinking, 3 seeds; then check whether one probe run predicts the rest within the stated error. No GPU. Rough cost: $8-20. Single-author preprint on one model, so transfer is the open question.
+- Source: arXiv (2608.25399, 2026-08-26), found via web search; details from third-party listings
+
+### [ETA: Exit on Tool Arrival in Speculative Agent Loops](https://arxiv.org/pdf/2611.23239)
+- Status: proposed — awaiting review
+- Claim: Using a speculative tool-call fork as a signal that the model has already decided, and ending the main reasoning pass when it fires, gives 1.33x speedup on tau2 airline/retail, 1.26x on tau2 telecom and 1.13x on BFCL v4 multi-turn, with about 27% fewer decoded tokens on tau2 and no drop in action quality (NeurIPS 2026).
+- Why it matters: The queued speculative items (SchemaFill, Speculate with Memory) speed up decoding of the tool call itself; this one targets the reasoning that continues after the decision is made, which the authors say dominates latency for explicit-thinking agents.
+- Testability: Partly feasible. The real method needs control of decoding, so a small open reasoning model on vLLM on one Modal A10G/L4 with a 30-50 task tau2 subset: about $10-20. An API-only proxy (stream Haiku 4.5 thinking, cancel when a cheap parallel call returns the same tool call) costs $3-8 on the Mac but tests the idea, not the paper's implementation. Code release not confirmed.
+- Source: arXiv (2611.23239, 2026-11) and NeurIPS 2026 listing, found via web search; snippet only
+
+### [RR-Evict: Fine-Grained Prefix Cache Eviction beyond LRU for Agentic LLM Serving](https://arxiv.org/pdf/2609.32278)
+- Status: proposed — awaiting review
+- Claim: Trimming a tail chunk from each idle agent's cached prefix in round-robin order, in place of evicting whole LRU entries, cuts P99 TTFT by up to 75.4% and P99 uncached prompt tokens by up to 65.7% versus LRU in SGLang, on chat and coding-agent workloads, with no workflow graph or tool-duration predictor.
+- Why it matters: Another partial-eviction policy alongside the queued Penelope item (which trims from the start of the history; this trims the tail across agents), so the two could share one test rig. A nearby paper ("When Fancy Eviction Fails", arXiv 2609.28870) argues elaborate eviction policies do not beat simple ones for prefix reuse, so the "up to" figures deserve a check.
+- Testability: Two options. A trace-driven cache simulator (LRU vs round-robin tail trim on this repo's own agent traces, counting uncached tokens) runs on the Mac CPU for $0. A real TTFT measurement needs SGLang on a Modal GPU with memory pressure from many concurrent agents: about $15-25, at the budget ceiling. Lowest rank here because the queue already holds several KV-eviction items.
+- Source: arXiv (2609.32278, 2026-09), found via web search; snippet only
