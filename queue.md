@@ -2781,3 +2781,51 @@ _Scout note: arXiv.org and github.com/trending were unreachable from the scout s
 - Why it matters: A fairness angle on the queued KV-retention items: the same retention that saves prefill can starve other tenants. Pairs with the KV-residency entry above.
 - Testability: Needs a GPU and vLLM; not runnable on Apple Silicon CPU. A directional repro (2-3 synthetic agent tenants on a 1-8B model, retention on vs off, compare p99 per tenant) fits a single Modal A10G/L4. Rough cost: $10-25. Code availability unconfirmed.
 - Source: arXiv (2611.23558, 2026-11-17), found via web search; snippet only
+
+---
+
+## 2026-12-09 — proposed by research-scout
+
+_Scout note: arxiv.org, export.arxiv.org, simonwillison.net and blog.vllm.ai were unreachable from the scout sandbox this run (outside the session's allowed network domains), so no abstract page was opened. Every entry below comes from web-search results that returned the arXiv page with a matching title and ID; the numbers are the authors' own as quoted there and are unverified. Deduped against this file, the README scoreboard and the one open scout PR (#93, 2026-12-08: Context Has a Price, Agent in a Bottle, Can your AI agent be cheaper?, ETA, RR-Evict), none of which is repeated. GitHub trending (Python, weekly) and Anthropic Engineering were read and had nothing new in lane (oMLX and "The components of agent memory" are already queued). Ranked best-first. Also seen and left out as lower priority: FACT, GPU constrained decoding for function calls (2612.09790); SALT, session admission under overload (2612.11196); KV eviction and the shared system prompt (2612.00909); enterprise MCP tool-discovery ranking (2612.06553); OverReach, MCP calls beyond the grant (2612.04826)._
+
+### [Specialize by Subtraction: Deployment-Specific Configuration of Coding Agents](https://arxiv.org/abs/2612.08852)
+- Status: proposed — awaiting review
+- Claim: Removing the tool definitions (and their prompt text) that a deployment does not use, chosen from requirements, logged tool use and tool dependencies, cut recorded Claude Code charges by 24.2% on 50 Terminal-Bench tasks at an unchanged 78.0% completion rate, and Codex charges by 23.2% on held-out SWE-bench Verified (56.3% vs 54.2% completion); about 17,196 prompt tokens saved per request in the Claude Code runs. A configuration transferred to 20 SWE-bench Pro tasks was 15.0% cheaper, but the confidence interval includes no saving.
+- Why it matters: This is the end-to-end task test that the MCP token-cost row says is not done. That row measured standing overhead on a prompt that uses no tools; this paper claims the saving survives real tasks with no loss in completion, by static trimming where the row tested Tool Search and code execution.
+- Testability: Feasible. Reuse the 9-server, 115-tool setup from the MCP token-cost experiment, give Haiku 4.5 10-15 small tasks that need 2-3 of the servers, and compare all tools loaded against a trimmed set (and against Tool Search), n=3, measuring billed cost and task success. API only, runs on the Mac. Rough cost: $5-15. Code release not confirmed.
+- Source: arXiv (2612.08852, 2026-12-05), found via web search; abstract-level summary only
+
+### [Agent-as-a-Tool for Service Providers: Capability Transfer and Token Savings at Scale](https://arxiv.org/abs/2612.08227)
+- Status: proposed — awaiting review
+- Claim: In a 41,250-run factorial study (five client models, 250 tasks, a simulated document service with 21 tools), wrapping a service's tools behind an inner agent gives no accuracy gain when both sides use the same model; the gain comes from a stronger inner model. As the catalog grows from 50 to 200 tools, direct tool exposure costs 2.5-2.7x more tokens while the wrapped design changes by -1% to +11%; at 21 tools the wrapped design costs up to 23-27% more on the hardest tasks.
+- Why it matters: A third way to keep tool definitions out of the client's context, next to Tool Search and code execution from the MCP token-cost row, with a stated crossover (worse on small catalogs, better on large ones) that can be checked. The authors attribute the saving to schema scoping, not to delegation.
+- Testability: Feasible as a reduced version. One toy service with 20 tools padded to 50/100/200 with distractors, Haiku 4.5 as client and inner agent, direct exposure vs inner-agent wrapper, 15-20 tasks, n=3. API only. Rough cost: $8-20; the 200-tool direct arm dominates the bill. The paper's application is simulated and code release is not confirmed, so the task set would be rebuilt.
+- Source: arXiv (2612.08227, 2026-12, Amazon; under review at ICLR 2027), found via web search; abstract-level summary only
+
+### [Residency Is Not Enough: Where Agent Prompts Lose the Prefix Cache, and What the Serving Layer Can Recover](https://arxiv.org/abs/2612.11419)
+- Status: proposed — awaiting review
+- Claim: Production Claude Code sessions are almost append-only (an exact prefix cache with unlimited per-session memory misses about 1.2% of main-agent and 3.9% of sub-agent prompt tokens), but 5 of 19 surveyed harnesses rewrite old tool output in batches, and each batch invalidates the cached prefix. A serving-layer "history stabilizer" that batches those rewrites cuts prefill per call by 40% on 100 live SWE-bench tasks with no measurable change in task success, and removes 38% of the prefill a residency scheduler leaves.
+- Why it matters: Same mechanism as the TokenPilot row, where the context-management win reversed once edits broke the cached prefix. This paper puts a number on how often harnesses do that to themselves and claims a fix that needs no change to the agent.
+- Testability: Two options. An API-only proxy on the Mac: take the existing db-harness or referral-chain task on Haiku 4.5 with prompt caching on, and compare rewriting old tool output every turn, in batches, and never, measuring cached-token fraction and billed cost, n=3: $3-10. The real stabilizer is an llm-d router plugin and needs vLLM on a Modal GPU: about $15-25, at the budget ceiling.
+- Source: arXiv (2612.11419, 2026-12, IBM Research), found via web search; abstract-level summary only
+
+### [Do Agents Need Optimized Skills? Simple Rewriting Beats Agentic Optimizers for Coding Agents](https://arxiv.org/abs/2612.08318)
+- Status: proposed — awaiting review
+- Claim: On four SkillsBench tasks with GPT-5.5 (375 runs), skills from two simple rewriters pass 93% (28/30) and 83% (25/30) of held-out tests, skills from each of three agentic optimizers pass 53% (16/30), and the agent with no skill at all passes 97% (29/30). The teacher-guided optimizer takes 28.1 minutes per run against 11.1 for unguided search.
+- Why it matters: A null result of the same shape as the three harness rows: the elaborate method costs more and the plain baseline wins. It disagrees with the queued AGL-SKILL entry (2611.31794), which reports an unguided coding agent beating published skill optimizers, so one small test could speak to both.
+- Testability: Feasible as a reduced version. 3-4 small tasks with deterministic checkers, Haiku 4.5 or Sonnet 4.6, three arms (no skill, one-pass rewrite, capped optimizer loop), held-out tests, n=5. API only. Rough cost: $10-25; the optimizer loop needs a hard cap. The authors note their tasks are ones a strong model already solves without a skill, which limits what the result shows.
+- Source: arXiv (2612.08318, 2026-12-04), found via web search; abstract-level summary only
+
+### [Retry, Repeat or Quit: What Small Local Agents Do After a Tool Call Fails](https://arxiv.org/abs/2612.08648)
+- Status: proposed — awaiting review
+- Claim: Across 15 locally served open-weight models (0.36B-8B, five families) on a 96-task benchmark with injected failures, exact repetition of a failed call where repeating is wrong ranges from 0% to 70% and tracks model family more than size. Models that do not repeat mostly quit: 65.9% of temporary outages end the run and only 22.4% are retried. A no-repeat instruction and a loop guard do not significantly change success; replacing the error text with a generic message costs 9.6 points.
+- Why it matters: A harness-level claim (loop guards and "do not repeat" prompts do nothing) on models small enough to run locally. The queue holds several tool-fault items on API models (AgentFaultBench, When Tools Fail, Agents Fabricate); this is the small-model counterpart.
+- Testability: Feasible, and the only entry this run that needs no API spend. 3-4 models of 0.5-4B via Ollama or MLX on the Mac CPU, 20-30 tasks with injected transient and permanent failures, with and without a loop guard. Rough cost: $0, a few hours of local compute. Running a local model server means installing one, which is the human's call. Benchmark release not confirmed.
+- Source: arXiv (2612.08648, 2026-12), found via web search; abstract-level summary only
+
+### [What Makes an Agent Skill Effective?](https://arxiv.org/abs/2612.12725)
+- Status: proposed — awaiting review
+- Claim: A single four-section skill raises Haiku 4.5's resolved rate on a 12-task SWE-bench Lite subset from 30.6% to 88.9%, yet removing any one section changes the pass rate by at most 6.9 points (any three sections keep 88-98% of the gain); by trajectory measures the procedure matters most and examples least. The authors call the ranking tentative and ask for a pre-registered replication.
+- Why it matters: Uses Haiku 4.5, this repo's own model, and the headline jump is large enough to check cheaply. The authors' own request for a replication makes it a direct fit for the scoreboard.
+- Testability: Feasible. 12 SWE-bench Lite instances on Haiku 4.5, no skill vs full skill vs one or two ablations, n=3, on the Mac (Docker), no GPU. Rough cost: $10-20. With 12 tasks only the no-skill vs full-skill gap can be resolved, not the per-section ranking. Whether the skill text and task list are released is not confirmed.
+- Source: arXiv (2612.12725, 2026-12-08), found via web search; abstract-level summary only
