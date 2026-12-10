@@ -2781,3 +2781,51 @@ _Scout note: arXiv.org and github.com/trending were unreachable from the scout s
 - Why it matters: A fairness angle on the queued KV-retention items: the same retention that saves prefill can starve other tenants. Pairs with the KV-residency entry above.
 - Testability: Needs a GPU and vLLM; not runnable on Apple Silicon CPU. A directional repro (2-3 synthetic agent tenants on a 1-8B model, retention on vs off, compare p99 per tenant) fits a single Modal A10G/L4. Rough cost: $10-25. Code availability unconfirmed.
 - Source: arXiv (2611.23558, 2026-11-17), found via web search; snippet only
+
+---
+
+## 2026-12-10 — proposed by research-scout
+
+_Scout note: arxiv.org, export.arxiv.org, blog.vllm.ai, simonwillison.net, latent.space and huggingface.co were unreachable from the scout sandbox this run (outside the session's allowed network domains), and github.com/trending returned 403. Every arXiv link below was returned by web search with a matching title and ID, but no abstract page was opened, so the numbers are the authors' own as quoted in search snippets and secondary summaries and are unverified. Verify before picking. Deduped against master and against the two scout PRs still open (#93, #94). Ranked best-first for this repo. GitHub was read through the search API instead of the trending page (new repos by topic, sorted by stars): nothing testable in lane, mostly MCP servers for specific apps and skill bundles. No new post in lane was found for the vLLM blog, Simon Willison or Anthropic Engineering._
+
+### [Where the Tokens Go: Decision Models and Harness Optimizations in a Production Coding Agent](https://arxiv.org/abs/2612.11850)
+- Status: proposed — awaiting review
+- Claim: In a production terminal coding agent, dropping effort from high to medium cuts cost by 17-40%, and cache fixes cut a twelve-turn session's cost by 51% (Opus 5.5) and 28% (Sonnet 5.5); but single-turn savings of 40-61% fall to within noise over whole sessions, and several levers that save tokens per call raise session cost.
+- Why it matters: The same lesson as the TokenPilot row (a per-call saving can vanish or reverse once caching and whole sessions are counted), claimed across many levers at once. It also bears on the MCP token-cost row, whose fix numbers are per-prompt and not yet tested end to end.
+- Testability: Feasible, API only, no GPU. Take two or three levers (effort level, a cache-breaking vs cache-stable prompt layout, tool-output trimming) and measure each both single-turn and over a 10-12 turn test-graded session in the shared harness, on a small Claude model that accepts an effort setting, n=3-5. Rough cost: $5-15. The authors' agent (puq code) is not needed; the paper's 504-session scale is out of budget.
+- Source: arXiv (2612.11850), found via web search; secondary summaries only
+
+### [Prompt-Induced Waste in Coding Agents: Reasoning, Effort, Harness Design, and End-to-End Cost](https://arxiv.org/abs/2608.01347)
+- Status: proposed — awaiting review
+- Claim: In a preregistered benchmark (4,644 runs, 24 deterministic coding tasks, seven reasoning models, two harnesses), asking for multiple approaches inflates reasoning tokens 2.4-7.4x with no gain in success, runs with heavy redundant verification cost 18x the clean-run median, and cost per successful task swings 5-30x by harness.
+- Why it matters: Prompt wording as a cost lever is something this repo has not measured; the 5-30x harness spread is the same quantity as the three harness rows (1.7-8.3x here).
+- Testability: Feasible and cheap. One prompt-wording change ("consider multiple approaches" on vs off) on 10-15 deterministic coding tasks with Haiku 4.5 with thinking enabled, n=3, counting reasoning tokens and cost per successful task. API only, no GPU. Rough cost: $3-10.
+- Source: arXiv (2608.01347), found via web search; abstract mirrors only
+
+### [Same Request, Different Answer: Quantization Amplifies Cache-Induced Divergence in LLM Serving](https://arxiv.org/abs/2609.04748)
+- Status: proposed — awaiting review
+- Claim: On llama.cpp with GGUF weights, the same request gives different output depending on the server's prompt-cache state: for Qwen2.5-7B over ten server histories, 37.4% of episodes diverge at 16-bit and 82.5% at 4-bit; restoring cache state makes each path reproduce exactly.
+- Why it matters: A serving-lane reproducibility claim that bears on this repo's own method (seeded, reproducible runs): a local model behind a caching server may not be reproducible even at temperature 0.
+- Testability: Runs on the Apple Silicon Mac with no GPU and no API spend: llama.cpp server with a 4-bit 7B GGUF (or a smaller model for speed), same requests replayed after different server histories, count diverging outputs. Rough cost: $0, a few hours of CPU time. Needs llama.cpp and a model download, which are the human's call. The authors' harness, logs and analysis code are reportedly on GitHub (unconfirmed).
+- Source: arXiv (2609.04748), found via web search; snippet only
+
+### [Skill Roulette: Measuring Skill Invocation Rates Across LLM Coding Agents](https://arxiv.org/abs/2611.23266)
+- Status: proposed — awaiting review
+- Claim: Whether a coding agent invokes a relevant skill is a matter of chance for identical inputs; the paper estimates invocation rates by repeated trials across 4 harnesses with 2 models each on tasks from 4 software-engineering categories, and tests whether merely making a skill available changes how often the agent does something the task did not ask for (rates not seen).
+- Why it matters: Gives the skill-scout side of this repo a measurable quantity (invocation rate under repetition) and a side-effect check. Related to the queued skill-utility items, but those measure task success; this measures whether the skill is picked up at all, by repeating identical inputs.
+- Testability: Feasible. One synthetic repo, 3-4 skills, 8-10 tasks, 10 repeats each on Haiku 4.5 and Sonnet 4.6 in Claude Code headless mode, logging whether the skill was invoked. No GPU. Rough cost: $5-15. Lower confidence: no headline numbers were visible.
+- Source: arXiv cs.SE (2611.23266), found via web search; snippet only
+
+### [Done, But Still Working: Anytime Evaluation of When Coding Agents Should Stop](https://arxiv.org/abs/2611.22901)
+- Status: proposed — awaiting review
+- Claim: Stopping a coding agent once the same patch has passed its own tests twice saved 23% of cost in a preregistered replication (a related summary says the rule recovers 68-77% of the possible saving for three models in mini-SWE-agent); the authors' quality test did not establish non-inferiority, and the saving varies widely by model and scaffold.
+- Why it matters: A one-rule harness change that acts on the queued Termination Lag finding (agents solve early and stop late). It is a harness intervention that removes steps, the opposite of the structured harnesses that lost on the scoreboard.
+- Testability: Feasible as a replay, which is how the paper does it: record 15-20 runs of a small agent on tasks with hidden tests using Haiku 4.5, then apply the stop rule offline and compare cost and hidden-test pass rate. No GPU. Rough cost: $8-20 for the recorded runs; the replay itself is free.
+- Source: arXiv (2611.22901), found via web search; snippet only
+
+### [When to Use Subagents](https://arxiv.org/abs/2609.19759)
+- Status: proposed — awaiting review
+- Claim: On Terminal Bench 2.1 and NL2Repo Bench, generic multi-agent methods trail a single agent (coordination overhead outweighs context isolation), while research-style benchmarks favour decomposition; spawning subagents only at predicted "bridge edges" (SAIGE) avoids the penalty with fewer tokens than other multi-agent methods (sizes not seen).
+- Why it matters: Says when subagents pay for themselves, by task structure. Extends the harness rows from "does structure help" to "which tasks does delegation help".
+- Testability: Feasible as a directional test. Two small task sets (one tightly coupled, such as the mini SQL engine already in this repo; one loosely coupled, such as multi-source lookup), single agent vs always-delegate vs delegate-at-boundaries on Haiku 4.5, n=3. No GPU. Rough cost: $10-25, at the budget ceiling because delegation multiplies calls.
+- Source: arXiv (2609.19759), found via web search; conclusion snippet only
