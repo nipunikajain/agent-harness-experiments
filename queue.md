@@ -2781,3 +2781,58 @@ _Scout note: arXiv.org and github.com/trending were unreachable from the scout s
 - Why it matters: A fairness angle on the queued KV-retention items: the same retention that saves prefill can starve other tenants. Pairs with the KV-residency entry above.
 - Testability: Needs a GPU and vLLM; not runnable on Apple Silicon CPU. A directional repro (2-3 synthetic agent tenants on a 1-8B model, retention on vs off, compare p99 per tenant) fits a single Modal A10G/L4. Rough cost: $10-25. Code availability unconfirmed.
 - Source: arXiv (2611.23558, 2026-11-17), found via web search; snippet only
+
+---
+
+## 2026-12-11 — proposed by research-scout
+
+_Scout note: arxiv.org, export.arxiv.org, alphaxiv.org and several news sites were unreachable from the scout sandbox this run (outside the session's allowed network domains), so no arXiv abstract page was opened. Every arXiv link below was returned by web search with a matching title and ID; the numbers are the authors' own as quoted in search snippets and are unverified, except Freehand and HarnessMinusMinus, whose GitHub READMEs were read directly. Verify before picking. Deduped against the README scoreboard, this file, and the three scout PRs still open (#93, #94, #95). Ranked best-first for this repo. GitHub trending (Python, weekly) and Anthropic Engineering were read: nothing new and testable in lane (oMLX and hindsight are already queued; the rest are skill bundles and app-specific tools). Also seen and left out: Janus, SSD-based sparse KV storage for agentic serving (2609.36938; needs DeepSeek-V4-class sparse-attention models and GPU-to-SSD I/O, out of budget); "Harnesses That Improve Themselves: A Unifying Framework" (2611.22299; one more self-improving-harness method, abstract seen only on an aggregator)._
+
+### [HarnessTax: How Much Does the Harness Matter for Coding Agents?](https://arxiv.org/abs/2612.05657)
+- Status: proposed — awaiting review
+- Claim: Across eight models in three production harnesses (Claude Code, Codex, Pi) on four benchmarks, harness choice barely moves success rate for a fixed model but moves cost a lot; e.g. on Terminal-Bench 4.0 with one frontier model, Claude Code costs 2.1x as much as Pi with no statistically detectable success gap, and four-tool Pi sits on the cost-success Pareto frontier on every benchmark.
+- Why it matters: The same finding as this repo's three harness rows (structure costs 1.7-8.3x tokens for no quality gain), measured on production harnesses with significance tests. A secondary write-up attributes much of the overhead to re-sent system prompts and tool definitions, which is the quantity the MCP token-cost row measured.
+- Testability: Feasible as a reduced version. Run Haiku 4.5 through two harnesses (Claude Code and a minimal four-tool loop) on 20-30 SWE-bench Lite or small terminal tasks, 2 runs each to get a rerun-noise floor, and compare success and billed cost. API only, no GPU; needs Docker for the task environments. Rough cost: $15-25, and the task count has to be capped to stay there. The full eight-model grid is out of budget.
+- Source: arXiv (2612.05657, submitted 2026-12-03), found via web search; snippet only
+
+### [Freehand: The Bitter Lesson Comes to Agent Harnesses](https://arxiv.org/abs/2612.02442)
+- Status: proposed — awaiting review
+- Claim: A harness with one bash tool, a ~200-word prompt, model-managed context and a meter for context, cost and time beats first-party harnesses (Codex, Claude Code, Gemini CLI) in 11 model-benchmark settings by 5.1 points on average at ~45% lower cost (49.2% in the v1 PDF); the order reverses on lower-tier models, e.g. Terminal-Bench 4 with Sonnet 5.5: Claude Code 41.6% vs Freehand 34.9%.
+- Why it matters: The reversal is the testable part for this repo. The scoreboard's stress row saw a small model do worse under added structure; Freehand's authors report the opposite direction for small models (they need the preset scaffolding). A small-model comparison would say which holds on this repo's tasks.
+- Testability: Feasible as a reduced version on the weak-model side only. Run Haiku 4.5 on the existing mini SQL engine task (db-harness experiment) under a bash-only, 200-word-prompt loop versus the repo's existing naive and structured harnesses, n=4. API only, no GPU. Rough cost: $8-15. The frontier-model headline (Opus-class on Terminal-Bench 4 / OSWorld at ~$3.41 per task) is out of budget. Code is MIT at github.com/microsoft/FreeHand; it is alpha with no sandbox, so it would need a container, and installing it is a human decision.
+- Source: arXiv (2612.02442, 2026-12-09), found via web search; GitHub README read directly
+
+### [How Do AI Agents Waste Your Money?](https://arxiv.org/abs/2611.07238)
+- Status: proposed — awaiting review
+- Claim: About 18% of agent output tokens are removable without losing useful work (repeated information, identical repeated searches, apologies); in more than 45% of tasks one agent's wasted output exceeds the whole output of another agent that solved the same task, and removing the waste has limited effect on later behaviour and final performance. The same model produces very different amounts of reasoning in different harnesses.
+- Why it matters: An output-side cost audit to set beside the scoreboard's input-side ones (TokenPilot, MCP definitions). The repo already holds trajectories from five experiments that the waste taxonomy could be applied to.
+- Testability: Good. Apply the paper's waste categories to the saved trajectories from the db-harness and TokenPilot experiments with a Haiku 4.5 judge, then rerun a small sample with the flagged content removed to check that outcomes hold. API only, runs from the Mac. Rough cost: $3-10. Whether the authors released their labelling code is unconfirmed, so the taxonomy may need re-implementing from the paper.
+- Source: arXiv (2611.07238), found via web search; snippet only
+
+### [HarnessMinusMinus: A Technical Report on Efficient Agent Harnesses](https://arxiv.org/abs/2610.32813)
+- Status: proposed — awaiting review
+- Claim: Modelling a harness as an executable decision graph and recursively editing it (including reuse of earlier model decisions behind prerequisite checks) cuts execution tokens at equal or better success with weights fixed: -29.5% on HumanEval under Codex at 90.8% success, -80.4% on MBPP under DeepSeek Harness (90.3% -> 91.8%), -29.6% on MiniWoB++ (60.4% -> 64.6%), using Qwen3.5-4B/9B actors.
+- Why it matters: A token-reduction method evaluated on small open models, with optimisation cost reported separately from run cost, which is the accounting the TokenPilot row had to reconstruct. The 80-88% figures are against a heavy baseline harness, so the question is how much survives against a plain loop.
+- Testability: Partly. The MBPP comparison can be recomputed from released aggregates for free. A fresh run needs a Qwen3.5-4B endpoint: slow but possibly workable quantised on Apple Silicon CPU, otherwise one Modal T4/L4 at roughly $5-15 for MBPP-sanitized with and without the optimised graph. An API-model variant (Haiku 4.5 on MBPP, plain loop vs optimised graph) would cost $5-10. The optimisation loop itself is the open-ended cost and needs a cap. Code: github.com/YuhuaJiang2002/HarnessMM.
+- Source: arXiv (2610.32813, 2026-11-28 per alphaXiv), found via web search; GitHub README read directly
+
+### [Tool-Schema Compression Enables Agentic RAG Under Constrained Context Budgets](https://arxiv.org/abs/2605.26165)
+- Status: proposed — awaiting review
+- Claim: Compressing tool schemas (TSCG, conservative profile) saves 44-50% of schema tokens; at an 8K context with 28 tool definitions, uncompressed JSON schemas overflow and exact match falls to ~2.6%, while compressed schemas recover a +20.5 pp average lift; at 32K, where both fit, four of five models differ by <= 1 pp. Tested on 14 models from 1.5B to 32B plus one API model.
+- Why it matters: The MCP token-cost row found 72% of the 67k-token definition overhead is schema and tested Tool Search and code execution as fixes. Schema compression is a third fix that row did not test, and the paper's "no effect once it fits" result is a claim about accuracy the row left open.
+- Testability: Good. Reuse the 115-tool set from the MCP token-cost experiment: count billed tokens with and without compressed schemas, then run a small tool-selection task on Haiku 4.5 (n=5 per arm) to check accuracy is unchanged. API only. Rough cost: $1-5. The small-context overflow result needs a local 1.5-8B model with an 8K window; feasible quantised on Apple Silicon CPU for a few dozen calls, otherwise ~$5 on Modal. One aggregator says code and data are public; unconfirmed. Single independent author.
+- Source: arXiv (2605.26165, 2026-05-24), found via web search; snippet only
+
+### [Skill Blocks: How Should an Agent Load Its Skill? A Caching-Correct Comparison of Pre-load, On-Demand Tool-Loading, Progressive Disclosure, and Hybrid](https://arxiv.org/abs/2608.14943)
+- Status: proposed — awaiting review
+- Claim: Holding a skill's content fixed and varying only which blocks enter the context, compares four packagings (send everything; small core plus a tool call for optional blocks; catalog plus on-demand reference files; short stubs with fetch on need) with prompt caching accounted for. The result numbers were not in the snippet.
+- Why it matters: The TokenPilot row showed that about four fifths of a context-management headline was prompt caching. This paper asks the same question of skill loading, and the queued skill entries (Skill Roulette, What Makes an Agent Skill Effective?) do not control for caching.
+- Testability: Good. One skill of a few thousand tokens, four packagings, a 10-20 task set on Haiku 4.5 with caching on and off, n=3; measure billed cost and task success. API only, runs from the Mac. Rough cost: $3-10. Lower confidence: only the introduction was seen, so the paper's own conclusion is unknown.
+- Source: arXiv (2608.14943), found via web search; introduction snippet only
+
+### [Small Reasoning Models are Instruction Followers in Function Calling](https://arxiv.org/abs/2608.22472)
+- Status: proposed — awaiting review
+- Claim: Models call functions more accurately when the call is framed as an ordinary instruction-following exchange than through the native tool-calling interface; moving the call into a small model in that format (IFFC) consistently beats native and prompt-based function calling, most on reasoning models. No numbers in the snippet.
+- Why it matters: A small-model alternative to the native tool interface, aimed at local and edge agents. It is a different mechanism from the queued "The Bitter Lesson of Tool Calling" (code versus JSON invocation).
+- Testability: Good. Compare native tool calling against an instruction-format prompt on Haiku 4.5 over a few hundred function-calling items (e.g. a BFCL subset), exact-match on name and arguments. API only. Rough cost: $2-6. A local 1-4B reasoning model for the edge claim runs quantised on Apple Silicon CPU at no API cost, slowly. Lower confidence: abstract only.
+- Source: arXiv (2608.22472), found via web search; abstract snippet only
