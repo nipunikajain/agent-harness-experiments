@@ -2781,3 +2781,65 @@ _Scout note: arXiv.org and github.com/trending were unreachable from the scout s
 - Why it matters: A fairness angle on the queued KV-retention items: the same retention that saves prefill can starve other tenants. Pairs with the KV-residency entry above.
 - Testability: Needs a GPU and vLLM; not runnable on Apple Silicon CPU. A directional repro (2-3 synthetic agent tenants on a 1-8B model, retention on vs off, compare p99 per tenant) fits a single Modal A10G/L4. Rough cost: $10-25. Code availability unconfirmed.
 - Source: arXiv (2611.23558, 2026-11-17), found via web search; snippet only
+
+---
+
+## 2026-12-14 — proposed by research-scout
+
+_Scout note: arxiv.org and export.arxiv.org were unreachable from the scout sandbox again this run, as were simonwillison.net, latent.space, blog.vllm.ai, huggingface.co, alphaxiv.org and papers.cool. Only github.com and anthropic.com could be fetched. Every heading link below is a page that was actually fetched: either the paper's own code repo, or a public GitHub paper-tracker issue that summarizes the paper and carries its arXiv link. The arXiv abstracts themselves were not opened, so the arXiv IDs in the Source lines are as given by those pages and the numbers are the authors' own as relayed there. Verify before picking. Ranked best-first for this repo._
+
+### [Six Pitfalls in Measuring the Cost of Coding Agents: Evidence from a Cross-provider Study of Code Mode](https://github.com/jjakimoto/research-issues/issues/101)
+- Status: proposed — awaiting review
+- Claim: Code mode (programmatic tool calling) versus native tool calling across six models from five providers gives a mixed cost effect, from −8.9% to +66.1% after order adjustment; pricing tokens without cache accounting flips the sign for three of six models, and on Haiku code mode solved 48/62 tasks against 62/62 native, +130.5% cost per solved task.
+- Why it matters: This is the end-to-end task test the 2026-12-08 MCP token-cost row says is not done. That row measured code execution at −56% on a prompt that uses no tools; this paper says the saving can reverse on real tasks once caching and solve rate are counted, the same shape as the TokenPilot finding.
+- Testability: Feasible as a reduced version. Take 10-15 small multi-tool tasks, run native tool calling versus code execution on Haiku, 3+ seeds, counterbalanced order, and price from billed usage with cache splits. API only, no GPU. Rough cost: $5-15. The paper's own pilot burned $10-35 on Haiku depending on cache breakpoint placement, so cap the matrix.
+- Source: GitHub paper-tracker issue (jjakimoto/research-issues #101), which links SSRN abstract 7776839; web search also lists it as arXiv 2612.15434 (not fetched)
+
+### [MiniMax Code: Harness Engineering for Agent Efficiency](https://github.com/MiniMax-AI/minimax-code)
+- Status: proposed — awaiting review
+- Claim: With one model fixed, the top six of eight harnesses score within 1.31 points on 230 tasks while tokens per task differ nearly threefold; deferring 162 MCP tool schemas behind a client-side BM25 tool search cut input tokens from 1,016k to 545k with a non-inferior pass rate, and programmatic tool calling cut tokens per run by 23-44%.
+- Why it matters: A client-side, provider-independent tool search measured on real tasks. The scoreboard's Tool Search result (−99% standing overhead) is for the hosted feature on a no-tool prompt; this gives a task-level number (about −46%) and an open implementation to compare against.
+- Testability: Feasible. The harness is MIT-licensed, installs via npm (Node 22.19+) on macOS, and accepts bring-your-own-key over the anthropic-messages protocol (Claude support inferred from that, not confirmed). Run it with tool search on versus off against this repo's 115-tool MCP setup on a handful of tasks with Haiku. No GPU. Rough cost: $5-15. Installing it is the human's call.
+- Source: GitHub (MiniMax-AI/minimax-code, about 3.6k stars); README cites arXiv 2612.13801; numbers from tracker issue jjakimoto/research-issues #75
+
+### [Tool-Prune: Calibrated Schema Pruning, Sub-Millisecond Offline Quantized Retrieval, and Confidence-Gated Tool Routing for AI Agents](https://github.com/hemanth/tool-prune)
+- Status: proposed — awaiting review
+- Claim: An offline zero-dependency retriever prunes tool schemas to the top 5 before the LLM call, cutting schema tokens by 87% on Haiku 5.5 with 60 tools at 93.7% accuracy against 97.5% with all tools; but pruning per query inside a prefix-cached agent raised cost from $0.041 to $0.101 per task by breaking the cache, and only pruning before deferral halved it ($0.042 to $0.022).
+- Why it matters: The scoreboard found 72% of MCP definition tokens are schema. This attacks the schema directly and reports the cache-breaking reversal the TokenPilot row warns about, so both halves are checkable against existing results.
+- Testability: Very feasible. MIT library on npm and pip, offline engine needs no key, benchmark scripts ship in the repo and already target Claude Haiku. Reproduce the 60-tool run and the cached-agent cost reversal on Haiku 4.5. CPU only. Rough cost: $2-8. Single-author repo with 9 stars and self-reported numbers, so treat as unreviewed.
+- Source: GitHub (hemanth/tool-prune); README cites arXiv 2612.12523; also tracker issue jjakimoto/research-issues #67
+
+### [Where the Tokens Go: Decision Models and Harness Optimizations in a Production Coding Agent](https://github.com/jjakimoto/research-issues/issues/62)
+- Status: proposed — awaiting review
+- Claim: In a production coding agent, fixed harness optimizations (cache layout, tool-output digests) cut a twelve-turn session from $6.70 to $3.28 on Opus 5.5 (−51%) and $2.22 to $1.59 on Sonnet 5.5 (−28%); gains of 40-61% measured on single-turn tasks shrank to within noise over whole sessions, and four classes of cache defect silently re-billed context.
+- Why it matters: Says cost levers measured on one turn do not survive a session. The MCP token-cost row is a single no-tool prompt and the harness rows are short tasks, so this is a direct caution on how far those numbers extend, plus a concrete check (first-call cache-read shortfall) for silent re-billing.
+- Testability: Feasible as a reduced version. Pick one lever this repo already has (tool-output digesting or Tool Search), measure it on single-turn tasks and again on 10-12-turn sessions with Haiku or Sonnet, and compare. API only. Rough cost: $10-20; multi-turn Sonnet sessions are the expensive part. The agent studied (puq code) has no linked code, so this tests the claim, not the system.
+- Source: GitHub paper-tracker issue (jjakimoto/research-issues #62), which links arXiv 2612.11850
+
+### [ASSAY: Testing Harness Edits Where the Agent Fails](https://github.com/jjakimoto/research-issues/issues/82)
+- Status: proposed — awaiting review
+- Claim: Re-running an unchanged harness turned 24-29% of failing tasks into passes, so single-run harness gains are unreliable; testing each candidate edit by replaying the logged prefix to the failure state and running paired with/without continuations beats the strongest harness-evolution baseline by 3.1-10.4 points (5.6 average) across eight benchmark-executor cells, with 35-52% fewer executor tokens per pair.
+- Why it matters: The 24-29% flip rate is a noise floor that applies to every queued self-improving-harness item and to this repo's own small-n harness rows (the Haiku 0/30 outlier). Prefix replay is also a cheap way to get paired comparisons.
+- Testability: Partly. The flip-rate measurement is cheap: re-run a fixed harness 5-10 times on the existing db-harness tasks with Haiku and count fail-to-pass flips, $3-10, no GPU. The full method needs environments restorable from a logged prefix and four benchmarks, which is beyond the $25 budget. No code linked.
+- Source: GitHub paper-tracker issue (jjakimoto/research-issues #82), which links arXiv 2612.17171
+
+### [Wide if Unverified: Span of Control and Verification Costs in AI Agent Organizations](https://github.com/zoulei2000-ai/piecerate)
+- Status: proposed — awaiting review
+- Claim: Whether a manager-plus-workers hierarchy beats a single agent depends on manager re-checking: left alone, managers re-read 70-80 of 96 pages and every hierarchy lost (59-79 versus 120 correct units per million tokens); told not to re-check, the same model reached 174 at span 8, and Claude Sonnet 5 reached 288 at span 4 against 168 solo; deeper hierarchies only added cost.
+- Why it matters: A token-efficiency account of when subagents pay, with the mechanism named (verification overhead). Same quantity as this repo's harness rows, where structure cost 1.7-8.3x tokens for no gain, and it bears on the queued multi-agent items.
+- Testability: Feasible. MIT code, prompts, task generator and full trajectories are in the repo; the analysis reproduces with no API calls, and reruns use any OpenAI-compatible endpoint on a synthetic extraction task with exact ground truth. A reduced rerun (one model, 3 manager conditions, 2-3 spans, 3 seeds) on Haiku is CPU only. Rough cost: $5-15; the repo gives no cost figure, so cap it. SSRN preprint from a single independent author, 0 stars.
+- Source: GitHub (zoulei2000-ai/piecerate, code in piecerate/span/); SSRN abstract 7774439; also tracker issue jjakimoto/research-issues #100
+
+### [Toollery: Scaling LLM Agents to Thousands of Skills and Tools](https://github.com/XiangxiTian/toollery)
+- Status: proposed — awaiting review
+- Claim: A training-free two-stage selector (offline: generate proxy queries per tool and filter them by round-trip verification; online: match user intent to those queries and pass only a top-k set to the final selector) is proposed for scaling agents to large tool and skill libraries, evaluated against BM25, dense retrieval and RAG baselines on BFCL-based and skill-library sets. The README gives no result numbers, so the size of any gain is unconfirmed; it is in the paper, which was not opened.
+- Why it matters: A third tool-selection design to set beside hosted Tool Search and BM25 deferral: it spends tokens offline once to make each tool easier to find. Worth knowing whether that beats plain BM25 on this repo's 115 real MCP tools.
+- Testability: Feasible. The default pipeline runs locally with heuristic components and no API key; LLM-based generation uses any OpenAI-compatible endpoint. Build the index over the 115 MCP tools, write 30-50 queries, compare top-5 recall against BM25. CPU only if a small embedding model is used; the README's Qwen3-Embedding-4B is heavy for CPU. Rough cost: $2-8. Accepted to EMNLP 2026 Industry Track per the README; 1 star.
+- Source: GitHub (XiangxiTian/toollery); README cites arXiv 2609.22218
+
+### [Do Agents Need Optimized Skills? Simple Rewriting Beats Agentic Optimizers for Coding Agents](https://github.com/jjakimoto/research-issues/issues/55)
+- Status: proposed — awaiting review
+- Claim: Over 375 runs on four SkillsBench tasks with GPT-5.5, a simple rewriter passed 28/30 held-out tests against 16/30 for two agentic skill optimizers, and the agent with no skill at all passed 97% of held-out tests; agentic optimizers took up to 28.1 minutes per run for no extra pass. The no-skill result is model-dependent (GPT-5.1 passed 15%).
+- Why it matters: Different paper and method from the queued AGL-SKILL entry but the same direction: on a strong model the skill, and the optimizer that tunes it, may buy nothing. A cheap baseline check before testing any queued skill-optimization item.
+- Testability: Feasible as a reduced version. Two or three small tasks, three arms (no skill, one-pass rewrite, capped optimizer loop) on Haiku 4.5 and Sonnet 4.6, 5 replicates. API only. Rough cost: $8-20; cap the optimizer loop, which is where the spend goes. No code linked, and only four tasks in the original.
+- Source: GitHub paper-tracker issue (jjakimoto/research-issues #55), which links arXiv 2612.08318
