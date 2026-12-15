@@ -2781,3 +2781,65 @@ _Scout note: arXiv.org and github.com/trending were unreachable from the scout s
 - Why it matters: A fairness angle on the queued KV-retention items: the same retention that saves prefill can starve other tenants. Pairs with the KV-residency entry above.
 - Testability: Needs a GPU and vLLM; not runnable on Apple Silicon CPU. A directional repro (2-3 synthetic agent tenants on a 1-8B model, retention on vs off, compare p99 per tenant) fits a single Modal A10G/L4. Rough cost: $10-25. Code availability unconfirmed.
 - Source: arXiv (2611.23558, 2026-11-17), found via web search; snippet only
+
+---
+
+## 2026-12-15 — proposed by research-scout
+
+_Scout note: arxiv.org, export.arxiv.org, simonwillison.net, blog.vllm.ai, huggingface.co, latent.space, magazine.sebastianraschka.com and deepmind.google were unreachable from the scout sandbox this run. GitHub trending (Python and TypeScript, weekly) and the Anthropic Engineering index loaded. Every arXiv entry below comes from web-search snippets and secondary summaries; no abstract page or PDF was opened. Numbers are the authors' own and unverified. Ranked best-first for this repo. Verify before picking._
+
+### [Six Pitfalls in Measuring the Cost of Coding Agents: Evidence from a Cross-provider Study of Code Mode](https://arxiv.org/pdf/2612.15434)
+- Status: proposed — awaiting review
+- Claim: A pre-registered cross-provider study (23 documented amendments) finds code mode's cost effect is mixed: ignoring cache accounting makes code mode look cheaper on 4 of 6 models, but the sign flips on half of them once billed cost is used; without a quality check, a doubling of cost per solved task reads as +54%.
+- Why it matters: The 2026-12-08 scoreboard row measured code execution at −56% billed input tokens on a no-tool prompt and flagged that an end-to-end task test was not done. This paper is that end-to-end test, and it says the answer depends on cache accounting, which the TokenPilot row also found.
+- Testability: Feasible, reduced. Reuse the 9-server MCP setup from the existing experiment, run a small task set with plain tool calling vs code execution on Haiku 4.5, and record billed cost (cache reads and writes separately) and cost per solved task, 3-5 seeds. API only, no GPU. Rough cost: $5-15. Cross-provider coverage (6 models) is out of scope at this budget.
+- Source: arXiv (2612.15434), found via web search; snippet only
+
+### [HarnessTax: How Much Does the Harness Matter for Coding Agents?](https://arxiv.org/pdf/2612.05657)
+- Status: proposed — awaiting review
+- Claim: With the model fixed, the harness changes cost far more than success: on Terminal-Bench 4.0, Claude Code takes 1.3x the turns of the four-tool Pi harness but costs 2.1x as much, with no statistically detectable success gap; Pi is on the cost-success Pareto frontier on every benchmark. Shortening tool descriptions changed cost by about +2% with no detectable effect.
+- Why it matters: Same finding as this repo's three harness rows (structure costs 1.7-8.3x tokens for no quality gain), from UC Berkeley and Arena authors at benchmark scale. It attributes the cost to the system prompt and tool definitions resent on every call, which is the quantity the MCP token-cost row measured.
+- Testability: Feasible, reduced. Run a minimal four-tool harness against Claude Code on 10-15 small terminal tasks with Haiku 4.5 and compare billed cost, turns and pass rate; the tool-description ablation is cheap to add. API only, on the Mac (Docker). Rough cost: $10-25, at the budget ceiling. Full Terminal-Bench is out of budget.
+- Source: arXiv (2612.05657, submitted 2026-12-03 per alphaXiv), found via web search; snippet only
+
+### [Freehand: The Bitter Lesson Comes to Agent Harnesses](https://alphaxiv.org/abs/2612.02442)
+- Status: proposed — awaiting review
+- Claim: A harness that hands strategy, execution and memory decisions back to the model beats first-party harnesses in all 11 reported settings, with a 5.1-point average score gain and 49% lower mean per-task cost; competing harnesses took 17-62% longer in a controlled rerun. The authors state that per-task differences are not individually statistically significant.
+- Why it matters: A positive claim for the minimal-harness side, where the repo's own rows only show structure failing to help. The stated lack of per-task significance makes it a good target for a multi-seed check. A third-party write-up reports that a local 7B model could not get started with it, so the claim may hold only for strong models.
+- Testability: Feasible, reduced. Project page is at microsoft.github.io/FreeHand (code release not confirmed). Compare Freehand against Claude Code on the existing mini SQL engine task or 10-15 small coding tasks, Haiku 4.5 and Sonnet 4.6, 3+ seeds. API only. Rough cost: $15-25. Sources disagree on author affiliation (Microsoft Research vs Xi'an Jiaotong University).
+- Source: arXiv (2612.02442, submitted 2026-12-01 per alphaXiv), found via web search; snippet only
+
+### [Context Has a Price: Adding and Removing Context for LLM Coding Agents under Prefix Caching](https://arxiv.org/pdf/2611.22238)
+- Status: proposed — awaiting review
+- Claim: Removing old observations from a coding agent's context saves 19-36% when there is no cache discount, but raises cost by 38-116% when cached input is billed at one tenth of fresh input; shorter prompts also do not guarantee cheaper runs because agents take more steps.
+- Why it matters: Gives a size to the TokenPilot row's caveat that context reduction reverses to more expensive once it breaks the cache prefix. If it holds, most queued compaction and pruning items lose money on Anthropic's cache pricing.
+- Testability: Feasible and cheap. On a multi-turn agent task with Haiku 4.5, compare keep-everything against observation pruning, with prompt caching on and off, and record billed cost and turn count, 3-5 seeds. API only, no GPU. Rough cost: $3-10. The secondary summary that supplied the percentages is flagged as unverified.
+- Source: arXiv (2611.22238), found via web search; snippet only
+
+### [Where the Tokens Go: Decision Models and Harness Optimizations in a Production Coding Agent](https://arxiv.org/pdf/2612.11850)
+- Status: proposed — awaiting review
+- Claim: In a production terminal coding agent (puq code), harness optimizations cut the cost of a twelve-turn session by 51% on Opus and 28% on Sonnet with model, effort and tests held fixed; single-turn gains of 40-61% largely vanished over full sessions, and some levers that saved tokens per call raised total cost. Lowering effort from high to medium saved 17-40%.
+- Why it matters: The single-turn vs full-session gap is the limitation the MCP token-cost row states about its own numbers (measured on one no-tool prompt). It suggests which per-call savings to distrust.
+- Testability: Partly feasible. puq code's availability is not confirmed. The transferable test is to take one or two levers already measured here (tool search, caching) and measure them per call and over a 10-12 turn session on Haiku 4.5. API only. Rough cost: $5-15. Single-vendor paper from the agent's own authors.
+- Source: arXiv (2612.11850, submitted 2026-12-07 per alphaXiv), found via web search; snippet only
+
+### [Beyond Plain MCP: Do Decision Models and Code Mode Make Tool Use Cheaper and Faster?](https://arxiv.org/pdf/2611.19123)
+- Status: proposed — awaiting review
+- Claim: Code mode cuts token usage by roughly 70-90% and raises utility over plain MCP; adding a cheap router that preselects tools in front of code mode gives no statistically significant gain. How much the tool stubs say about return values moved outcomes by up to 40 points for two of three agents.
+- Why it matters: A second estimate of the code-execution saving the repo measured at −56%, plus a null on router layers (related to the Tool Search result). It disagrees with the Six Pitfalls entry above on whether code mode is a clear win, so the two can be tested together.
+- Testability: Feasible. Pre-registration and code are reported at github.com/abhishek085/mcp-decision-layer (not opened this run). Run plain MCP vs code mode vs router plus code mode on a small task set with Haiku 4.5; the return-value stub ablation is the cheapest part. API only. Rough cost: $5-15. Single-author paper.
+- Source: arXiv (2611.19123), found via web search; snippet only
+
+### [MiniMax Code: Harness Engineering for Agent Efficiency](https://arxiv.org/pdf/2612.13801)
+- Status: proposed — awaiting review
+- Claim: MiniMax Code matches Claude Code's quality (57.59% vs 58.18%) with 57% fewer tokens per task (20.68M vs 48.23M). Reported components include Tool Search (−46.4% input across 162 MCP tools), cache-friendly compaction, and a sandboxed QuickJS program that batches file reads, greps and fetches into one step. No dollar or wall-clock measurement is reported.
+- Why it matters: Its Tool Search figure (−46.4% end to end) is far below the −99% this repo measured on a no-tool prompt, which is the gap between standing overhead and whole-task cost. The harness is open source and was on GitHub trending this week (MiniMax-AI/minimax-code, TypeScript).
+- Testability: Partly feasible. Running the harness against Claude Code on 10-15 small coding tasks with the same Claude model is API only, rough cost $15-25, but it requires installing the tool (the human's call) and it may be tuned for MiniMax's own models. Vendor report, token counts only.
+- Source: arXiv (2612.13801, submitted 2026-12-08 per alphaXiv), found via web search; also GitHub trending (TypeScript, weekly)
+
+### [Livelock in the Agent Harness: Delegation-Induced Liveness Failure in LLM Systems](https://arxiv.org/abs/2612.09306)
+- Status: proposed — awaiting review
+- Claim: When the harness decides termination from a score supplied by an external channel (URL tool or RAG), an attacker with no model access can keep the run from ever finishing: pooled liveness failure rises from 4.60% to 41.79% across five open-source LLMs. A defense that rotates the channel, perturbs the acceptance threshold and stops on stagnation is proposed.
+- Why it matters: A harness-level failure mode separate from the queued infinite-loop item (2607.01641): here the completion check is the attack surface. Relevant to any harness with an external judge or verifier loop.
+- Testability: Feasible and cheap. Build a toy harness with an external completion score, inject an adversarial score source, and measure non-termination rate with and without a stagnation stop on Haiku 4.5, with a hard turn cap to bound spend. API only, no GPU. Rough cost: $3-10. The paper used open-source models; results on Claude may differ.
+- Source: arXiv (2612.09306, submitted 2026-12-06 per alphaXiv), found via web search; snippet only
