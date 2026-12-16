@@ -2843,3 +2843,58 @@ _Scout note: arxiv.org, export.arxiv.org, simonwillison.net, blog.vllm.ai, huggi
 - Why it matters: A harness-level failure mode separate from the queued infinite-loop item (2607.01641): here the completion check is the attack surface. Relevant to any harness with an external judge or verifier loop.
 - Testability: Feasible and cheap. Build a toy harness with an external completion score, inject an adversarial score source, and measure non-termination rate with and without a stagnation stop on Haiku 4.5, with a hard turn cap to bound spend. API only, no GPU. Rough cost: $3-10. The paper used open-source models; results on Claude may differ.
 - Source: arXiv (2612.09306, submitted 2026-12-06 per alphaXiv), found via web search; snippet only
+
+---
+
+## 2026-12-16 — proposed by research-scout
+
+_Scout note: arxiv.org, export.arxiv.org, alphaxiv.org, simonwillison.net and blog.vllm.ai were unreachable from the scout sandbox this run; after those failures the remaining blogs (Latent Space, Ahead of AI, Hugging Face, DeepMind) were not attempted. GitHub trending (Python and TypeScript, weekly) and the Anthropic Engineering index loaded; neither had a new testable item that is not already in this file. Every entry below comes from web-search snippets; no abstract page or PDF was opened. Numbers are the authors' own and unverified. Ranked best-first for this repo. Verify before picking._
+
+### [Agent-as-a-Tool for Service Providers: Capability Transfer and Token Savings at Scale](https://arxiv.org/pdf/2612.08227)
+- Status: proposed — awaiting review
+- Claim: Wrapping a service's tools behind an inner agent that the client delegates to adds token overhead on a small tool catalog but saves tokens once the catalog is large, because the client never loads the tool schemas; the client's quality gain is mostly explained by capability transfer from the inner agent. The paper also notes that a large flat schema occupies the context window on every turn whatever the cache discount. No crossover size or percentage appeared in the snippets.
+- Why it matters: A third fix for the standing tool-definition overhead measured in the 2026-12-08 scoreboard row (67,408 billed tokens for 115 tools), next to Tool Search and code execution, and one that can be tested end to end on a task, which that row did not do.
+- Testability: Feasible and cheap. Reuse the 9-server MCP setup; compare flat exposure against one delegate tool backed by a Haiku 4.5 sub-agent on a small task set, at 2-3 catalog sizes, recording billed tokens for both agents and task success, 3-5 seeds. API only, no GPU. Rough cost: $5-15. Authors are from AWS; the snippet says the caching analysis is an idealized upper bound.
+- Source: arXiv (2612.08227), found via web search; snippet only
+
+### [Selective Tool-Context Calibration for MCP Agents](https://arxiv.org/pdf/2612.17474)
+- Status: proposed — awaiting review
+- Claim: For frozen small open-weight models facing large tool pools, a training-free gate picks the retriever configuration, retrieval depth and tool-description variant, and adopts a calibrated setting only when its advantage holds out-of-fold (query-level lower confidence bound, nested leave-one-case-out validation). The retrieval calibrator needs no generations from the target model. No headline accuracy numbers appeared in the snippets; one summary says pools of 32 to 256 tools, which a second search could not confirm.
+- Why it matters: Tool Search removed 99% of standing overhead in the scoreboard row, but that row did not measure whether the right tool is still found. This paper is about tuning that retrieval step, with a statistical guard against adopting a setting that only looks better on the calibration set.
+- Testability: Feasible, reduced. Build a retrieval step over the existing 115 tool definitions, label 30-50 queries with the correct tool, and compare fixed top-k against the gated calibrated setting on selection accuracy and tokens, with Haiku 4.5 as the selector. API only; embeddings can run on the Mac CPU. Rough cost: $3-10. The paper targets small open-weight models, so results on Claude may differ.
+- Source: arXiv (2612.17474), found via web search; snippet only
+
+### [Profiling a Frontier Agent with EBench: From Direct Control to Harness with Policy](https://arxiv.org/pdf/2610.35832)
+- Status: proposed — awaiting review
+- Claim: In the profiled agent's episodes, cached input makes up 91.5-97.0% of input tokens and still accounts for 44.0-70.5% of cost per episode despite the tenfold cache discount. Only this cost finding appeared in the snippet; what EBench is and the paper's main claim were not visible.
+- Why it matters: The TokenPilot row found that most of a headline saving was prompt caching. This says that after caching is on, cache reads are still about half the bill, so growth of the cached prefix is the cost driver and not something caching makes free.
+- Testability: Feasible and nearly free as a check of the cost-share figure. Take a 10-20 turn agent task on Haiku 4.5 with caching on, split billed cost into cache reads, cache writes, fresh input and output per turn, and see where the cache-read share lands as the session grows, 3 seeds. API only. Rough cost: $1-5. Reproducing the paper's benchmark itself is unscoped because its content was not read.
+- Source: arXiv (2610.35832), found via web search; snippet only
+
+### [CARTA: Coordinating Session Admission, Context Compaction, and Cache Eviction for Memory-Constrained LLM Agent Serving](https://arxiv.org/pdf/2612.14381)
+- Status: proposed — awaiting review
+- Claim: Using the projected post-compaction size of idle sessions to drive admission and eviction (compaction masks older tool results) gives 14-32% higher mean request throughput than the Concur admission controller in memory-constrained SWE-bench replays on vLLM. In a model-in-the-loop study of 106 continuations from 49 SWE-bench Verified tasks, cumulative context tokens fall 36% with resolution at 71.7% against 72.6% without.
+- Why it matters: The serving-side version of the caveat in the TokenPilot row: compaction shrinks context but breaks the cached prefix and forces recomputation. CARTA plans admission and eviction around that trade instead of treating them separately.
+- Testability: Needs a GPU and vLLM; not runnable on Apple Silicon CPU. A directional repro (replayed multi-turn agent sessions on a 1-8B model with a capped KV budget, coordinated vs independent admission and compaction) fits one Modal A10G or L4. Rough cost: $15-25, at the budget ceiling. Code availability unconfirmed. The token-reduction half (mask old tool results, check task success) can be tested on Haiku 4.5 over the API for $3-10.
+- Source: arXiv (2612.14381, submitted 2026-12-09 per alphaXiv), found via web search; snippet only
+
+### [Contexture: Runtime Context Eviction for High-Throughput Agent Serving](https://arxiv.org/pdf/2611.26980)
+- Status: proposed — awaiting review
+- Claim: Evicting superseded tool outputs at the serving runtime, while the harness keeps its full history, raises throughput under SLO by 20-73% over no eviction, harness compaction, AgentDiet and Continuum across two models, two harnesses and two benchmarks, and by 23% over LMCache alone on an H100. Live-agent accuracy changes by +1.4 points on average, with a worst case of −3.7. No harness or model changes and no training.
+- Why it matters: Moves context reduction out of the harness and into the server, timed by KV cache state, which avoids the harness-side cache break that the TokenPilot row and the queued Context Has a Price entry describe. The supersession rule (a later tool call makes an earlier output obsolete) is separately testable.
+- Testability: The throughput claim needs a GPU and vLLM; a small directional run on a Modal A10G is roughly $15-25 and code availability is unconfirmed. The supersession rule alone can be tested over the API: drop superseded tool outputs in a Haiku 4.5 agent loop and measure task success and billed cost with caching on, 3-5 seeds, for $3-10. That tests the accuracy side only, not the serving gain.
+- Source: arXiv (2611.26980), found via web search; snippet only
+
+### [Pack Light, CarryOn: Building Object-Oriented Context for Long-Horizon Agents](https://arxiv.org/pdf/2610.18784)
+- Status: proposed — awaiting review
+- Claim: An object-oriented context scheme cuts total token usage by 51.9% and cost per task by 35.9%. Context-management calls make it more expensive at the start, but by turn 500 cumulative cost is 34.1% lower with that overhead included.
+- Why it matters: It reports the break-even point, which is what the repo's harness rows keep turning on: management overhead that never pays back at the tested scale. A saving that only appears after hundreds of turns would not show up in a short run, and that can be checked.
+- Testability: Partly feasible. A 500-turn session is out of budget on Sonnet and tight on Haiku 4.5. A reduced test (50-100 turn task, keep-everything vs the object-oriented context, cumulative billed cost per turn with caching on, 3 seeds) shows whether the cost curves are converging. API only. Rough cost: $10-25. The mechanism was not described in the snippet and code availability is unconfirmed.
+- Source: arXiv (2610.18784), found via web search; snippet only
+
+### [Evaluating KV-Cache Eviction Policies for LLM Agents: The Effect on the Shared System Prompt](https://arxiv.org/pdf/2612.00909)
+- Status: proposed — awaiting review
+- Claim: Measures published KV-cache eviction policies with memory counted per session, evicting single entries inside one session's cache and testing what the model can still recall and do, with attention to the system prompt shared across sessions. The authors say no earlier study measured this. No result numbers appeared in the snippets.
+- Why it matters: The queue holds several eviction methods (MemDecay, Conf-KV, Random Attention, Penelope) and no independent comparison of them. If eviction drops system-prompt instructions first, that is a correctness cost the throughput numbers hide.
+- Testability: Needs open-weight model internals, so not testable on Claude over the API. A 0.5-3B model with token-level KV eviction may run on the Mac CPU slowly; a Modal T4 or L4 run is roughly $5-15. Lower confidence: only the setup was visible, not the findings, and code availability is unconfirmed.
+- Source: arXiv (2612.00909), found via web search; snippet only
