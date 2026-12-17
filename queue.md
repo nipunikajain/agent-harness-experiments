@@ -2843,3 +2843,44 @@ _Scout note: arxiv.org, export.arxiv.org, simonwillison.net, blog.vllm.ai, huggi
 - Why it matters: A harness-level failure mode separate from the queued infinite-loop item (2607.01641): here the completion check is the attack surface. Relevant to any harness with an external judge or verifier loop.
 - Testability: Feasible and cheap. Build a toy harness with an external completion score, inject an adversarial score source, and measure non-termination rate with and without a stagnation stop on Haiku 4.5, with a hard turn cap to bound spend. API only, no GPU. Rough cost: $3-10. The paper used open-source models; results on Claude may differ.
 - Source: arXiv (2612.09306, submitted 2026-12-06 per alphaXiv), found via web search; snippet only
+
+---
+
+## 2026-12-17 — proposed by research-scout
+
+_Scout note: arxiv.org, export.arxiv.org, alphaxiv.org, papers.cool, simonwillison.net, blog.vllm.ai, huggingface.co, latent.space, magazine.sebastianraschka.com and deepmind.google were unreachable from the scout sandbox this run. GitHub trending (Python and TypeScript, weekly) and the Anthropic Engineering index loaded; neither had a new in-lane item that was not already queued. Every arXiv entry below comes from web-search snippets and secondary summaries; no abstract page or PDF was opened. Numbers are the authors' own and unverified. Ranked best-first for this repo. Verify before picking._
+
+### [What Are We Actually Measuring? A Harness Sensitivity Audit (HSA) for Agent Benchmarks](https://arxiv.org/abs/2612.06911)
+- Status: proposed — awaiting review
+- Claim: An audit that changes one harness setting at a time (19 changes in 7 categories) and counts a change only if it moves task success beyond rerun noise of the unchanged harness finds effect sizes differ by model across 11 models on SOP-Bench; a short re-query rule recovers 57-70% of the success lost to transient empty tool results (beyond noise in 2 of 3 models), and an abstain option cuts confident wrong answers at a cost on clean runs.
+- Why it matters: It is the repo's own method (one field changed, multi-seed, compare against noise) packaged as a protocol, and it gives a specific cheap harness rule with a claimed effect size to check.
+- Testability: Feasible and cheap. Build a small tool-using task set where a tool returns empty results at a fixed rate, then compare no rule vs re-query rule vs abstain option on Haiku 4.5, 5 seeds, with unchanged-harness reruns as the noise floor. API only, no GPU. Rough cost: $3-10. The full 19-change, 11-model audit is out of budget.
+- Source: arXiv (2612.06911, early December 2026 per search summary), found via web search; snippet only
+
+### [CATCH: Counterfactual Assessment of Trajectory Context Handling for Long-Horizon Agents](https://arxiv.org/abs/2612.15367)
+- Status: proposed — awaiting review
+- Claim: A benchmark that fixes what a context-management method can access before a late request arrives and scores paired counterfactual variants finds methods limited to the active context (16K limit) reach 0-26.3% paired success, hybrid indexed memory 21.3-52.5%, and retrieving raw history after the request 81.3-98.8%; on a semantically hard split, lexical and dense retrieval reach only 13.8-21.3% while one generated-query method reaches 86.3%.
+- Why it matters: A test for the many queued compaction and context-management items that asks whether the state needed for a later decision survives, instead of counting tokens saved. It supports the "keep the record, retrieve later" position also taken by the queued 2611.39334.
+- Testability: Feasible, reduced. Code is reported at github.com/Deeeeex/CATCH-Bench (not opened this run; one aggregator page says no maintained code exists). Run a subset of CATCH-Compose with summarize-in-context vs raw-history retrieval on Haiku 4.5, 3 seeds. API only, no GPU. Rough cost: $5-15, depending on subset size.
+- Source: arXiv (2612.15367), found via web search; snippet only
+
+### [Same Runs, Different Winner: Step-Limit Leaderboards Can Pick the Wrong Coding Agent](https://arxiv.org/pdf/2612.06816)
+- Status: proposed — awaiting review
+- Claim: Scoring a step-limited run only when the agent submitted a passing answer, as the SWE-bench step-limit chart does, picks the opposite winner from grading the code the agent had left when it was stopped: at a 30-step limit on 150 held-out SWE-bench Verified tasks, completion-only scoring favors GPT-5.4-mini and stopped-state scoring favors MiniMax-M3, on both of two harnesses, with all four 95% intervals excluding zero. A tool (CURVE) snapshots the repository after every step so one long run gives the score at every smaller limit.
+- Why it matters: The repo's stress and mini SQL engine rows scored budget-exhausted runs by features completed, which is a stopped-state score; this paper says the choice of scoring rule can reverse a comparison. It is the mirror of the queued Termination Lag item (2611.14960).
+- Testability: Feasible, reduced. On 10-15 small coding tasks with hidden tests, run Haiku 4.5 and Sonnet 4.6 under a tight step limit, snapshot the workspace each step, and compute both scores at several limits, 3 seeds. API only, on the Mac (Docker). Rough cost: $8-20. Re-scoring the existing 2026-06 harness runs from their logs, if per-step state was kept, is near $0. The paper's two models are not the repo's; the reversal may not appear between two Claude models.
+- Source: arXiv (2612.06816, submitted 2026-12-04 per alphaXiv), found via web search; snippet only
+
+### [Can Coding-Agent Leaderboards Tell Whether a Harness Advantage Is Model-Specific? An Audit of Terminal-Bench and SWE-bench](https://arxiv.org/pdf/2612.00693)
+- Status: proposed — awaiting review
+- Claim: Deciding whether a harness advantage is model-specific needs a complete square (two models each run under two harnesses); public records cannot certify this for any top-20 entry, only 9 of 17 single-model top-20 entries on Terminal-Bench 2.0 and 8 of 13 on SWE-bench Verified sit in a complete square, and none of the six recent Terminal-Bench entries does. Five more model-harness runs on Terminal-Bench and three on SWE-bench Verified would close the gap.
+- Why it matters: States the minimum design for any model-by-harness claim. The repo's harness rows ran Haiku and Sonnet under naive and structured harnesses, which is a complete square, so the audit's test can be applied to results already on the scoreboard.
+- Testability: Mostly a desk check, near $0: recount the squares from the public leaderboards and compute the difference of differences on the repo's existing 2026-06 harness runs. A fresh 2x2 (Haiku 4.5 and Sonnet 4.6, two harnesses, 10 small tasks, 3 seeds) is API only, roughly $10-20. The missing leaderboard runs themselves are out of budget.
+- Source: arXiv (2612.00693), found via web search; snippet only
+
+### [Token Reduction Is Not Cost Reduction: An Empirical Study of End-to-End Efficiency in API-Based Coding Agents](https://arxiv.org/abs/2607.12161)
+- Status: proposed — awaiting review
+- Claim: In Claude Code, the most aggressive tool-output compression setup cut delivered tool-output tokens by 38.4% while billed cost rose 6.8%; prompt-cache traffic makes up most input-side cost, compression added turns, per-task token reduction barely predicted cost change (Pearson r = 0.15), and on a 40-task Go subset patch application fell from 27 to 15 because compression corrupted edit anchors.
+- Why it matters: Older (submitted 2026-07-13, now at v5) but not previously queued, and it is the tool-output-compression counterpart to the TokenPilot row's finding that most of a headline saving was prompt caching. It bears on the queued headroom and context-mode items. Vendor authors (PointFive); the Go result is described by the authors as small and single-shot.
+- Testability: Feasible and cheap. Run a small coding task set in a tool loop on Haiku 4.5 with and without tool-output compression, prompt caching on, and record billed cost (cache reads and writes separately), turns and success, 3-5 seeds. API only, no GPU. Rough cost: $5-12.
+- Source: arXiv (2607.12161), found via web search; snippet only
