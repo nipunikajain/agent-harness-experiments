@@ -13,6 +13,9 @@ name: Merge scout PR
 # - Nothing from the PR is checked out or executed. The diff is read through the GitHub API
 #   for the exact commit the validate run was for.
 # - Only branches of this repository are merged. PRs from forks are left for a human.
+#
+# Drafts are merged too: the scheduled scout opens its PRs as drafts, so a draft that passes
+# the test is marked ready and merged like any other. To hold a scout PR back, close it.
 
 on:
   workflow_run:
@@ -41,15 +44,17 @@ jobs:
       - name: Find the open PR for the validated commit
         id: pr
         run: |
-          number=$(gh api "repos/$REPO/commits/$HEAD_SHA/pulls" | jq -r \
+          pr=$(gh api "repos/$REPO/commits/$HEAD_SHA/pulls" | jq -c \
             --arg sha "$HEAD_SHA" --arg repo "$REPO" --arg base "$BASE" \
-            '[.[] | select(.state == "open" and .draft == false and .base.ref == $base
+            '[.[] | select(.state == "open" and .base.ref == $base
                            and .head.sha == $sha and .head.repo.full_name == $repo)]
-             | .[0].number // empty')
+             | .[0] // {} | {number: (.number // ""), draft: (.draft // false)}')
+          number=$(echo "$pr" | jq -r .number)
           if [ -z "$number" ]; then
-            echo "No open, ready PR from this repository has $HEAD_SHA as its head. Nothing to merge."
+            echo "::notice::No open PR from this repository has $HEAD_SHA as its head (closed, or pushed to again). Nothing to merge."
           fi
           echo "number=$number" >> "$GITHUB_OUTPUT"
+          echo "draft=$(echo "$pr" | jq -r .draft)" >> "$GITHUB_OUTPUT"
 
       - name: Only pure additions to queue.md
         if: steps.pr.outputs.number != ''
@@ -69,6 +74,14 @@ jobs:
             exit 1
           fi
           echo "OK: pure addition to queue.md."
+
+      # GitHub refuses to merge a draft, and the scout opens drafts. Only reached once the
+      # test above has passed.
+      - name: Mark a draft ready
+        if: steps.pr.outputs.number != '' && steps.pr.outputs.draft == 'true'
+        env:
+          PR: ${{ steps.pr.outputs.number }}
+        run: gh pr ready "$PR" --repo "$REPO"
 
       - name: Squash-merge the validated commit
         if: steps.pr.outputs.number != ''
