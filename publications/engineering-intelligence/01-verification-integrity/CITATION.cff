@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this evidence or reproduction package, please cite it as below."
+type: dataset
+title: "Your AI Coding Agent Passed All the Tests. Did It Meet All Your Requirements? Evidence and reproduction package"
+authors:
+  - family-names: Jain
+    given-names: Nipunika
+    affiliation: Peira Research
+version: 1.0.0
+date-released: 2026-12-24
+url: "https://github.com/nipunikajain/agent-harness-experiments/releases/tag/peira-ei-01-v1.0.0"
+repository-code: "https://github.com/nipunikajain/agent-harness-experiments"
+abstract: >-
+  Controlled reproduction of previously known findings about the deterministic verification
+  infrastructure of Yoke at revision ea3aa8aa89227639a91095c3f9873d0083e81b97, using 7
+  governance scenarios and 23 verifier integrity scenarios. Peira Research, Engineering
+  Intelligence, Part 1.
