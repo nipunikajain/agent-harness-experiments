@@ -3369,3 +3369,58 @@ _Scout note: same network limits as the last three runs. arxiv.org, export.arxiv
 - Why it matters: This repo's harness rows already show the model changing the outcome (Sonnet and Haiku reacted differently to the same structured harness). It is a review and not a new experiment, so its use here is the measurement protocol and the unisolated-component gap. Least directly testable of this run's entries.
 - Testability: Partly feasible. No headline number to replicate. A small test of the gap: tune a harness prompt and tool set on Haiku 4.5 over 10 development tasks, freeze it, then compare initial, transferred and Sonnet-tuned versions on Sonnet 4.6 over 15 held-out tasks, 3 seeds. API only, no GPU. Rough cost: $15-25, at the top of the per-experiment budget because of the Sonnet arms.
 - Source: arXiv (2612.33451, 2026-12-20), found via web search; snippets only
+
+---
+
+## 2026-12-25 — proposed by research-scout
+
+_Scout note: same network limits as the previous runs. arxiv.org, export.arxiv.org, simonwillison.net, latent.space, magazine.sebastianraschka.com, blog.vllm.ai and huggingface.co are outside the session's allowed network domains, so no arXiv listing was scanned and those blogs were not opened; deepmind.google was not tried. GitHub trending (Python and TypeScript, weekly), GitHub topic search and the Anthropic Engineering index did load; the last had nothing newer than 2026-11-25. The arXiv entries below were found by web search, and their numbers come from search summaries of the abstract or paper; check the paper before relying on them. The two GitHub entries come from their READMEs, read this run._
+
+### [CLI-First Development for AI Agents: An Experience Report Comparing CLI and MCP](https://arxiv.org/abs/2612.25155)
+- Status: proposed — awaiting review
+- Claim: With one product, six tasks, two models and one agent harness held fixed, what the agent was told about the interface moved cost more than the protocol did: agents that learned a CLI from its help text cost 1.6 to 2 times as much as agents given a curated MCP server, a one-page command sheet closed that gap on chains of dependent steps for the stronger model, and composed scripts cost 36-39% less on two tasks that repeat an operation.
+- Why it matters: The MCP token-cost row measured standing definition overhead only and lists the end-to-end task test as not done. This is that test on another product, and it separates protocol from documentation, which the queued "The Scaffolding Matters More Than the Interface" entry (2608.08654) does not do in the same way.
+- Testability: Feasible. API only, no GPU. Pick one small service with both interfaces (for example a local SQLite or git wrapper), 5-6 tasks, and run four arms on Haiku 4.5: curated MCP server, CLI with help text only, CLI with a one-page command sheet, CLI with the sheet plus scripting allowed; 5 runs per cell, scoring success and billed cost including cache writes. Rough cost: $5-15. The authors report no prior power analysis and only six tasks; secondary sources disagree on the total run count.
+- Source: arXiv cs.SE (2612.25155, December 2026), found via web search; search summaries only
+
+### [Revenant: does an LLM's answer survive a crash?](https://github.com/sameer-sde/revenant)
+- Status: proposed — awaiting review
+- Claim: Rebuilding a lost KV cache in one pass silently changes the rest of a greedy answer, while replaying delivered tokens one by one does not: on Qwen2.5-1.5B at BF16, one-pass recovery changed 15 of 20 answers (crash at token 40) and 7 of 18 (token 150) vs 0 for token-by-token replay or a restored copy, and 0 for every method at FP32. An exact cache copy moved into a batch of a different shape still changed 11 to 16 of 20.
+- Why it matters: A serving-correctness claim that also bears on evaluation: if batch shape alone changes greedy output, "temperature 0" local runs are not repeatable across load levels, which adds hidden variance to small-n comparisons like the ones in this repo.
+- Testability: Strong fit for the hardware. The original phase 0 ran on a MacBook Air M4 (16 GB) with MLX, which uses the Mac's built-in GPU, so no Modal is needed; $0. Rerun the recovery methods at BF16 and FP32 on 20 different prompts, then repeat on a second small model to see whether the effect generalizes. The batch-size thresholds (5 vs 6 requests, multiples of 16 padding tokens) are tied to MLX 0.33.0 and M3-or-later chips, so an older Mac may differ. "Changed" means different, not worse; the author did not measure quality. Requires installing MLX and downloading weights (the human's call).
+- Source: GitHub topic `llm-serving` (MIT per the README, which was read this run); draft paper PDF in the repository, not opened
+
+### [Recoverable Context Compression for Long-Horizon LLM Agents](https://arxiv.org/abs/2612.12493)
+- Status: proposed — awaiting review
+- Claim: Context Bookmarking, a training-free method that replaces old tool outputs with typed pointers the agent can reload, beats the strongest irrecoverable baseline (Context-Folding) at a 32K context on SWE-bench Verified (72.6 vs 71.4), SWE-bench Pro (49.2 vs 49.1), Terminal-Bench 2 and BrowseComp-Plus (73.4 vs 69.5). At 128K and 200K, where Context-Folding never summarizes its main context, it scores 0.8 and 0.4 points above Context Bookmarking.
+- Why it matters: The TokenPilot row found that a recover() safety net kept accuracy at 1.0 under harsh reduction. This is the same idea stated as the main mechanism and tested on public benchmarks, with the authors' own numbers showing the advantage disappears when the context is large enough.
+- Testability: Partly feasible. The full benchmarks are out of budget. Directional repro: reuse the TokenPilot referral-chain task with longer tool outputs, cap the context, and compare drop-old-outputs, summarize-old-outputs and pointer-plus-reload on Haiku 4.5, 5 seeds, reporting accuracy, reload calls and billed cost. API only, no GPU. Rough cost: $3-10. Terminal-Bench 2 is ambiguous in the search summaries (48.3 vs 30.3 in one table, a 5.6-point gain elsewhere), so check that figure in the paper first.
+- Source: arXiv (2612.12493, December 2026), found via web search; search summaries only
+
+### [Forget Freely, Grep Later: Lossless, Index-Free Memory for Long-Horizon LLM Agents](https://arxiv.org/abs/2611.25123)
+- Status: proposed — awaiting review
+- Claim: GrepMem keeps the agent's full history in an append-only plain-text log and gives the agent a regex search tool, with no embeddings, index, extraction step or extra model; the author's project page reports 95-97% on ContextBench where lossy baselines reach at most 21%, and the paper claims a place on the accuracy-runtime frontier for every task.
+- Why it matters: The simplest possible baseline for the memory and compaction entries already in this file. If a text log plus grep holds up, more elaborate systems have to beat it, and it costs nothing to add to a harness.
+- Testability: Feasible and cheap. API only, no GPU. The method is a log file and one search tool. Plant 20-30 facts in a long synthetic agent history, force a context reset, and compare summary only, summary plus grep tool, and full history on Haiku 4.5, 3 seeds. Include questions whose wording does not match the log, since regex search should be weakest there. Rough cost: $3-8. Could share a harness with the Recoverable Context Compression entry above.
+- Source: arXiv (2611.25123, about 2026-11-18), found via web search; search summaries only
+
+### [The Verification-Stopping Asymmetry in Long-Horizon Coding Agents](https://arxiv.org/abs/2612.31933)
+- Status: proposed — awaiting review
+- Claim: Harnesses surface local execution errors automatically, but nothing checks an agent's claim that the whole task is complete. In a 15-month single-practitioner study (28 projects), 39.21% of 658 mostly clue-free challenges to a completion claim were followed by file edits. In 210 controlled runs, 84-86% of known-rule violations escaped when the rules were prose with no hook, while hidden tests passed 93.3-100% of the time.
+- Why it matters: It suggests two cheap harness additions (a contentless "are you sure it is complete?" turn, and hooks in place of prose rules) and explains why toy benchmarks like this repo's harness rows can show no difference: controlled runs nearly saturate the hidden tests, and the field failures cluster in long runs with many compactions.
+- Testability: Feasible. API only, no GPU. Take 10-15 multi-file tasks with hidden checks and a few stated project rules, then compare stop at first completion claim, one neutral challenge turn, and a fresh-context verifier on Haiku 4.5, 3 seeds, counting defects fixed, correct work broken and added cost. Rough cost: $8-20. The field data is one practitioner's own projects, and an edit after a challenge is not proof that the edit was needed, so the test should score correctness and not edit rate.
+- Source: arXiv cs.SE (2612.31933, 2026-12-19), found via web search; search summaries only
+
+### [MemKernel: a fixed 128 KB memory store for agents](https://github.com/flufy3d/MemKernel)
+- Status: proposed — awaiting review
+- Claim: On 100 long-memory questions with DeepSeek V4.1 Flash, a fixed 128 KB store matches full chat history (73 correct each) while average input tokens per question fall from 108,106 to 1,567 (-98.6%).
+- Why it matters: A trending repository with a large headline token saving, the kind of claim the TokenPilot row tested. The README's own caveats narrow it: the token count excludes the model calls that write memories, the full 500-question score is 67.8% with no full-history comparison, and on 19 coding tasks it solved 12, the same as no memory at all.
+- Testability: Feasible, API plus local models. The useful measurement is the missing one: total billed cost including memory writes, against full history with prompt caching enabled, on 30-50 LongMemEval-S questions with Haiku 4.5, and the number of questions per history at which the write cost pays back. Full history is about 108K tokens per question, so that arm dominates. Rough cost: $8-20. Needs a C++ build with Metal and two local 0.6B models (installing is the human's call).
+- Source: GitHub topic `llm` (README read this run); all results are the author's own runs
+
+### [When the Gain Is in the Ruler: Quantifying Measurement Sensitivity in Post-Training and Agent Evaluation](https://arxiv.org/abs/2612.16742)
+- Status: proposed — awaiting review
+- Claim: On a matched 396-item subset from a production document-audit agent, changing the judge's criterion flipped 39.4% of verdicts, vs 13.1% for resampling and 12.1% for switching judge model family. Two fine-tuned adapters that differed only in rubric version disagreed on 74.8% of held-out items, vs 4.6% for a seed change.
+- Why it matters: If rubric wording moves verdicts about three times as much as the judge model does, any LLM-judged harness comparison needs a frozen, versioned rubric. It complements the queued "Building strong safety evaluations" entry. A method claim, and the least central to the lane of this run's entries.
+- Testability: Feasible and cheap for the judging half. Grade 100 fixed agent outputs with Haiku 4.5 under two reasonable rubric wordings, repeated samples, and a second judge (Sonnet 4.6), then compare disagreement rates. API only, no GPU. Rough cost: $2-6. The paper's production data is probably not public, and the adapter comparison needs fine-tuning on a GPU (Modal, about $5-15), so leave that half out.
+- Source: arXiv (2612.16742, December 2026), found via web search; search summaries only
