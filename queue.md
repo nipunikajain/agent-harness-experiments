@@ -3424,3 +3424,58 @@ _Scout note: same network limits as the previous runs. arxiv.org, export.arxiv.o
 - Why it matters: If rubric wording moves verdicts about three times as much as the judge model does, any LLM-judged harness comparison needs a frozen, versioned rubric. It complements the queued "Building strong safety evaluations" entry. A method claim, and the least central to the lane of this run's entries.
 - Testability: Feasible and cheap for the judging half. Grade 100 fixed agent outputs with Haiku 4.5 under two reasonable rubric wordings, repeated samples, and a second judge (Sonnet 4.6), then compare disagreement rates. API only, no GPU. Rough cost: $2-6. The paper's production data is probably not public, and the adapter comparison needs fine-tuning on a GPU (Modal, about $5-15), so leave that half out.
 - Source: arXiv (2612.16742, December 2026), found via web search; search summaries only
+
+---
+
+## 2026-12-28 — proposed by research-scout
+
+_Scout note: arxiv.org, export.arxiv.org, huggingface.co and simonwillison.net are outside the session's allowed network domains, so no arXiv listing was scanned; the other blogs in sources.yaml that were blocked on 2026-12-25 were not retried. GitHub trending (Python and TypeScript, weekly), GitHub repository search and the Anthropic Engineering index did load; the last still had nothing newer than 2026-11-25. The arXiv entries were found by web search and their numbers come from search summaries, not the papers. The two GitHub entries come from page summaries of their READMEs. Three entries (August, September and November papers) are older but were not in this file. Ranked best first._
+
+### [What Do Additional Agents Buy? A Controlled Comparison of Single- & Multi-Agent Systems](https://arxiv.org/abs/2612.28759)
+- Status: proposed — awaiting review
+- Claim: At matched test-time compute, a single agent matched or beat every multi-agent system tested on Sonnet 5 and Gemini 3.8 Flash, while the multi-agent setup cost about 1.2-1.6x as much as letting the single agent continue. Multi-agent won only on the older or weaker models tested, Sonnet 4.6 and Qwen3-235B.
+- Why it matters: It says whether extra structure helps depends on model strength, which this repo's harness rows (all null or negative) have not tested directly. It also names the fair baseline: give the single agent the same extra compute before crediting the team. Related to the queued "The Illusion of Multi-Agent Advantage" and "When to Use Subagents"; the new parts are the model-strength crossover and the matched-compute baseline.
+- Testability: Feasible, directional. API only, no GPU. Build 20-30 multi-document lookup questions over a local corpus and compare one agent, one agent told to continue and recheck up to the team's spend, and an orchestrator with two subagents, on Haiku 4.5 and one newer model, 3 seeds, scoring accuracy, billed cost and latency. Rough cost: $10-25, so start with Haiku only. A small task set may be too easy to show the crossover.
+- Source: arXiv (2612.28759, December 2026), found via web search; search summaries only
+
+### [HarnessLab: which harness settings make cheap models work](https://github.com/ArslanYM/harnesslab)
+- Status: proposed — awaiting review
+- Claim: Over 864 runs (48 JavaScript tasks x 6 configurations x 3 trials) on DeepSeek Flash, only test feedback had a clear effect: removing it cut the pass rate by 9 points (95% CI 3 to 17). Removing the todo tool left accuracy unchanged (+1, CI -4 to +8) and cost about 12% less per task. The all-off baseline scored 91% vs 93% for everything on, with an interval that includes zero.
+- Why it matters: A per-component version of the question behind the three harness rows on the scoreboard, with error bars. It suggests planning scaffolds are mostly overhead on small tasks and that feedback is the part worth paying for.
+- Testability: Strong fit. Runs on a Mac (its sandbox is macOS-only) with API calls and no GPU. The author's full run cost $10.43 and took 68 minutes. The useful test is whether the ranking holds on a second model: Haiku 4.5 on the harder half of the tasks, with full, no-feedback, no-todo and baseline. Rough cost: $10-25 on Haiku, which is priced above DeepSeek Flash, so calibrate on a few tasks first. Needs an OpenAI-compatible endpoint and a source checkout for other models (installing is the human's call). Scores near 90% leave little room to see gains.
+- Source: GitHub search (MIT; README summary read this run); results are the author's own, on one model
+
+### [Measuring the Serving Stack Instead of the Model: Hidden Confounds in Local Tool-Use Evaluation](https://arxiv.org/abs/2609.26693)
+- Status: proposed — awaiting review
+- Claim: In local tool-use evaluation, the serving layer can decide the score. Ollama rejects tool-call requests for Phi-3 and Gemma-3 before inference because of a per-model template setting, and a harness that does not record the rejection can report 0% for a capable model. Constrained decoding removes parse failures but can cause weak models to loop without stopping, and turn-pooled vs per-instance scoring differs by up to about 55 points.
+- Why it matters: A validity check for any local-model experiment run from this repo. If it holds, some published "small models cannot call tools" results measure the template and not the model.
+- Testability: Strong fit. $0 and no GPU: 3-4 models in the 1-4B range on the Mac. Run about 30 single-step tool tasks through Ollama's native tool API, a plain-prompt JSON format, and grammar-constrained decoding, and log rejections separately from wrong answers. Requires Ollama and model downloads (the human's call). Current Ollama versions may have changed the templates, which is itself worth recording.
+- Source: arXiv (2609.26693, September 2026; reported as accepted at the REALM workshop, EMNLP 2026), found via web search; search summaries only
+
+### [MemoryCraft: How Retrieval Control Reshapes Agent Memory Performance and Cost](https://github.com/MemoryCraft-Team/OpenMemorycraft)
+- Status: proposed — awaiting review
+- Claim: Across 1,209 questions from five memory benchmarks (DeepSeek V4 Flash on OpenClaw), letting the agent run its own memory searches, instead of the harness searching once, narrows the gap between five memory systems from 18.3 to 7.1 points. MemGPT-engine gains 12.5 points and Mem0 5.9, while Supermemory loses 3.7. Full context still scores highest on average (53.8 vs 47.4 for the best memory system).
+- Why it matters: If who issues the query matters as much as which memory system is used, comparisons between memory products are partly comparisons of retrieval loops. The cost side is relevant to the TokenPilot row: a harness-issued memory query costs 17-57% of a full-context query, but agent-issued search costs 1.9-4.1x as much for four of the five systems.
+- Testability: Partly feasible. The full 60-cell grid is out of budget. Directional repro: one simple store, 40 LongMemEval questions, and three arms (harness searches once, agent searches freely, full context with prompt caching) on Haiku 4.5, 3 seeds for the two retrieval arms and 1 for full context. API only, no GPU. Rough cost: $8-20, mostly the full-context arm. Judged accuracy and token F1 disagree in the original, so report both. Could share a harness with the queued MemKernel and GrepMem entries.
+- Source: GitHub search (code MIT; README summary read this run); the paper is under review and was not found as a PDF
+
+### [Active Tool Discovery and Retrieval for LLM Agents: From Relevance to Execution](https://arxiv.org/abs/2612.22756)
+- Status: proposed — awaiting review
+- Claim: ToolDerive picks the next tool to retrieve by working backward from the goal to an unmet input, instead of asking the model what it needs. With a cap of 20 retrievals it solves 70.7% of tasks vs 17.3% for BRIA and 13.3% for MCP-Zero. Changing only the target-selection step raises PlanBench-XL completion from 8.3% to 56.7%.
+- Why it matters: The MCP token-cost row showed Tool Search removes about 99% of standing definition cost but left the end-to-end task test undone. This claims search driven by the model's own requests fails on chained tasks, which is where that saving could cost accuracy.
+- Testability: Feasible, directional. API only, no GPU. Generate about 200 synthetic typed tools with 4-6 step dependency chains and compare all tools loaded, model-driven search, model-driven search with an instruction to look for the missing input, and dependency-driven search on Haiku 4.5, 20 tasks, 3 seeds. Rough cost: $5-15. Synthetic typed chains favor the method, so add tasks with no clean dependency. The instruction arm matters: the paper says explicit instruction raises on-target choices from at most 20% to 77%.
+- Source: arXiv (2612.22756, December 2026), found via web search; search summaries only
+
+### [Reducing Inference Cost of Coding Agents with Timeout Cascades](https://arxiv.org/abs/2611.24324)
+- Status: proposed — awaiting review
+- Claim: Running a small model first and escalating to a large one on failure or timeout cuts GPU-hour cost by 16.4% on all SWE-bench Verified tasks, and by up to 33% on easy ones, while keeping the large model's resolve rate (GLM-4.7-Flash, then GLM-4.7). A learned difficulty router adds only about 1.5 points of savings (17.9%).
+- Why it matters: A very simple harness policy that nearly matches a trained router. Whether it carries over from GPU-hours to API billing, where prompt caching changes the arithmetic and a failed first attempt is paid in full, is not covered in what was read.
+- Testability: Feasible, directional. API only, no GPU. On 20-30 small coding tasks with tests, compare Sonnet 4.6 alone, Haiku 4.5 alone, and Haiku with a turn cap that escalates to Sonnet, 3 seeds, measuring billed cost, pass rate and wall-clock time. Rough cost: $10-20. The result depends on how often Haiku fails, so the set needs tasks it cannot solve. Escalating on failure also assumes a trustworthy failure signal; use visible tests for that and hidden tests for scoring.
+- Source: arXiv cs.AI/cs.SE (2611.24324, November 2026), found via web search; search summaries only
+
+### [On the Fragility of Self-Improving Agents: Variance, Task Order, and Underspecification](https://arxiv.org/abs/2608.18066)
+- Status: proposed — awaiting review
+- Claim: Re-running two memory-based self-improving agents several times gave an average gain over a no-memory baseline of 1.5%, not statistically significant (p = 0.23). With the task order shuffled, performance fell 4.5% instead of rising, which suggests the default orderings act as a hidden curriculum.
+- Why it matters: A direct check on the self-improvement entries already in this file, including "Self-Harness". Any test of those should shuffle task order and repeat the whole improvement loop, not only the final evaluation.
+- Testability: Feasible but noisy. API only, no GPU. Run a simple lesson-writing memory on 30 tasks in the default order and three shuffled orders, against no memory, on Haiku 4.5, with 3 full loops per order. Rough cost: $10-25. An effect near 1.5% cannot be resolved at this size; the test can only show whether changing the order moves results more than memory does.
+- Source: arXiv (2608.18066, August 2026, revised September), found via web search; search summaries only
