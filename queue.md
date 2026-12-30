@@ -3534,3 +3534,65 @@ _Scout note: arxiv.org did not resolve (outside the session's allowed network do
 - Why it matters: Matches the pattern in this repo's three harness rows: harness choice moves cost much more than success. The study could only detect gaps of about 19 points, so it does not show the harnesses are equal.
 - Testability: Out of budget as published (2x H100, millions of input tokens per run). Directional repro: mini-swe-agent vs one heavier harness on 10 small repository tasks, Haiku 4.5, 2 seeds, with a hard token cap per run, comparing billed cost. Rough cost: $15-25. That size can confirm the cost gap but not a success gap. Installing the harnesses is the human's call.
 - Source: GitHub search (no license stated; README summary read this run); harness setups were not fully uniform, per the author
+
+---
+
+## 2026-12-30 — proposed by research-scout
+
+_Scout note: arxiv.org, simonwillison.net, blog.vllm.ai and huggingface.co did not resolve (outside the session's allowed network domains), so no arXiv listing was scanned and those blogs were not read. Latent Space, Ahead of AI and DeepMind were not tried. GitHub trending (Python, weekly), GitHub repository search and the Anthropic Engineering index did load; the last still had nothing newer than 2026-11-25. The five arXiv entries were found by web search and their numbers come from search summaries, not the papers. The three GitHub entries come from their READMEs, read directly. Nothing was run. Entries are in rank order._
+
+### [What Survives Preregistered Testing in Multi-Agent Handoffs?](https://arxiv.org/abs/2612.04274)
+- Status: proposed — awaiting review
+- Claim: Across seven preregistered layers, 8,000+ workflows and nine models, scored exactly with no LLM judge, no handoff design (subagents see the full request, summaries vs structured records, merger rereads the request) helped consistently across task sets. Rereading at merge gave Qwen3-8B +5.6 points on the original tasks but +2.4 (p = 0.44) on fresh ones. A single agent reading the whole request was the cheapest design for every model and never dominated on quality and cost.
+- Why it matters: A preregistered null that lines up with this repo's three harness rows, where added structure mostly added cost. It covers handoffs between agents, which those rows did not test.
+- Testability: Strong fit. API only, no GPU. Three arms (single agent, split + summary merge, split + merge that rereads the request) on 40 tasks that carry one cross-part rule checkable in code, Haiku 4.5, 3 seeds. Rough cost: $4-10. Tasks may need to be written, since no code release was confirmed. At this size only large gaps are detectable, so it can check the cost ranking better than the null.
+- Source: arXiv (2612.04274, December 2026), found via web search; search summaries only
+
+### [Do LLMs and Coding Agents Know What to Ignore? An Empirical Study of Restricted and Outdated Information](https://arxiv.org/abs/2612.34047)
+- Status: proposed — awaiting review
+- Claim: On 148 coding tasks, showing a model the full test suite raises pass@1 by 20-31 points, and telling it not to use those tests leaves the gain statistically unchanged. Three coding agents open outdated test files in up to 33% of runs unprompted, which lowers pass rates for the two that open them most. An explicit warning reduces access for two agents and increases it for the third.
+- Why it matters: "Ignore the files in X" is a common line in agent instructions. If it does not work, the fix belongs in the harness (hide the files), not the prompt.
+- Testability: Strong fit. API only, no GPU. The first half needs no agent: 60 tasks x 3 prompts (no tests, tests, tests + prohibition) on Haiku 4.5, 3 seeds, scored by running the tests locally in a sandbox. Rough cost: $2-6. Choose tasks Haiku fails without the tests, or there is no gain to measure. A small agent arm with stale test files, warned vs hidden, would add about $5-10. A replication package is on Zenodo (not opened).
+- Source: arXiv cs.SE (2612.34047, posted 2026-12-21), found via web search; search summaries only
+
+### [agent-instructions-ablation: which lines of an instructions file change what the agent does?](https://github.com/Plerity/agent-instructions-ablation)
+- Status: proposed — awaiting review
+- Claim: On 40 held-out tasks, one run each, Haiku 5.5 followed 93% of code conventions with no instructions and 100% with a short file (+7 points, 95% CI 2 to 14). gpt-oss 20B added a new test in 0 of 40 runs with no file, a long file or a short file. A check in the agent loop raised that to 65%, but at a 48-turn limit it cut tasks passed from 63% to 38% (-25 points, CI -42 to -7).
+- Why it matters: Tests an instructions file line by line, with intervals, and compares written rules with enforced ones. The enforcement result is a concrete case of a harness feature gaining compliance and losing task success.
+- Testability: Strong fit. The harness has no runtime dependencies, and the author's 133 Haiku 5.5 runs cost roughly $4.40. Haiku 5.5 passed every task, so rerunning it would hit the ceiling. The useful test is a weaker model: Haiku 4.5 on none, short and short + check, 2 seeds, about $8-15, or gpt-oss 20B through Ollama for $0 if the Mac has the memory (slow on CPU). The check applies the grader's own rules, so its compliance gain is partly built in.
+- Source: GitHub search (Apache-2.0; README read this run); results are the author's own
+
+### [TurnCost: Turns, Not Observations: Cache-Aware Loop Engineering for Coding Agents](https://arxiv.org/abs/2610.15093)
+- Status: proposed — awaiting review
+- Claim: In 600 public coding-agent trajectories (two scaffolds, two models), the number of turns explains 84% of the variance in log cost, against 4% for mean tool-output size. Median tool outputs are only 118-286 tokens. About 98.6% of input tokens would come from the prefix cache, so flat input pricing overstates loop cost by about 7x.
+- Why it matters: If it holds, compressing tool output targets the smaller cost driver, which bears on the TokenPilot row and on many compaction entries in this queue. The author says the evidence is a correlation and does not show that cutting turns is safe.
+- Testability: Strong fit. The re-analysis costs $0 and needs no GPU: rescore a public trajectory set with a short script. Then add the missing causal test: Haiku 4.5 on 15 small coding tasks, default prompt vs a prompt asking for batched tool calls, 3 seeds, comparing turns, billed cost and pass rate with caching on. Rough cost: $5-12.
+- Source: arXiv (2610.15093, October 2026), found via web search; search summaries only
+
+### [Able to Check, Not Inclined To: unprompted checking and paid verification in tool-using agents](https://github.com/nefsi-abdelouahab/when-tools-lie)
+- Status: proposed — awaiting review
+- Claim: At high reasoning effort, gpt-oss-120b detected 48 of 48 arithmetic faults in tool results when asked to look, but avoided only 2 of 24 when not asked. qwen3.8-27b avoided 12 of 24 unasked. When checking cost a fee, the model paid in 36-56% of tasks at every loss-to-fee ratio, so it agreed with the optimal policy no more often than never checking (+2.9 points, CI -3.6 to 9.5).
+- Why it matters: Separates whether a model can spot a bad tool result from whether it looks. Tests that ask the model to find errors measure only the first. The queued tool-fabrication entries cover failed calls; this covers plausible but wrong ones.
+- Testability: Strong fit. API only, no GPU. Task generators and scorers use only the Python standard library; the live runs used Groq, so a Claude adapter may need writing. Run Haiku 4.5 asked vs not asked on 60 faulty and 30 clean cases, 3 seeds, plus the fee study at 6 ratios. Rough cost: $1-4. The task is synthetic (two flight quotes), and the high-effort and second-model results rest on 24 harmful faults each.
+- Source: GitHub search (Apache-2.0; README read this run); results are the author's own, on two open-weight models
+
+### [tool-evidence-bench: does compacting tool output break the agent's next decision?](https://github.com/Steve11ex/tool-evidence-bench)
+- Status: proposed — awaiting review
+- Claim: On 30 real command-line logs with two questions each, simple rules that need no GPU match a trained 4B compactor (both questions right on 23 of 30 logs, against 24 for the raw log) while cutting tokens from 69,434 to 38,006. Keyword retrieval that sees the question scores highest, 26 of 30 at 46,809 tokens.
+- Why it matters: A cheap-baseline check on learned compaction. It scores the next decision, which the author finds does not move together with fact retention or token savings.
+- Testability: Strong fit. The published tables can be recomputed on CPU from frozen predictions for $0. A new reader is the useful addition, because both originals are Qwen models: Haiku 4.5 on raw, rules and keyword retrieval, 60 questions, 3 seeds, for under $2. With 30 logs, gaps of 1-3 logs are within noise, so treat the ranking as unproven.
+- Source: GitHub search (MIT; README read this run); results are the author's own
+
+### [Zero Wrong Actions Is Not Robustness: Multi-Objective Search for Stale-State Handoffs in LLM Agents](https://arxiv.org/abs/2612.45789)
+- Status: proposed — awaiting review
+- Claim: When a handoff note may be out of date, three Qwen models often act on the old record, while three closed-weight models avoid wrong actions but complete few correct ones. Of 65 model and note-format combinations with zero wrong actions, 22 fall below 90% completion. Across 128 note designs, every design that left the stale status out of the note had zero wrong actions.
+- Why it matters: Long-running harnesses pass state through notes, and a safety-only score rewards an agent that does nothing. The suggested fix is to leave out status that may expire, so the next agent has to look it up.
+- Testability: Good fit. API only, no GPU. Build 30 paired cases (same note, current state either changed or unchanged) and two note formats (status included vs omitted), run Haiku 4.5 with a status-lookup tool, 3 seeds, and report wrong actions and completion together. Rough cost: $1-4. Cases would have to be written, since no code release was confirmed.
+- Source: arXiv (2612.45789, December 2026; listed as accepted at an AAAI 2027 workshop), found via web search; search summaries only
+
+### [Same Text, Different Cache: Characterizing KV Cache Interventions in LLM Agents](https://arxiv.org/abs/2612.44916)
+- Status: proposed — awaiting review
+- Claim: Replaying single agent calls on three open-weight models, removing up to 81.4% of the context from the KV cache changes the next action at least 83.7% less than removing all earlier messages and responses. Rebuilding an evicted cache from only the remaining context gives the first token up to 12.7x sooner. There is no sign that the agent can recover a dropped detail from what stays cached.
+- Why it matters: Asks whether dropping cached tool outputs is safe if the agent's own messages stay cached. The last finding is the limit: a detail that is dropped is gone.
+- Testability: Partly feasible. Needs control of the cache, so it cannot run on the Claude API. Directional repro: a 1.5-4B model in PyTorch on 50 recorded agent steps, comparing the next action under full cache, tool outputs dropped from the cache, and tool outputs removed from the text. $0 on the Mac but slow, or about $3-8 on a Modal A10G. Small models may act differently from those in the paper. Replay code is at github.com/raeesiarya/KVInterventions (not opened).
+- Source: arXiv (2612.44916, December 2026), found via GitHub and web search; search summaries only
