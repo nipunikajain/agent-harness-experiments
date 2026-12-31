@@ -3596,3 +3596,58 @@ _Scout note: arxiv.org, simonwillison.net, blog.vllm.ai and huggingface.co did n
 - Why it matters: Asks whether dropping cached tool outputs is safe if the agent's own messages stay cached. The last finding is the limit: a detail that is dropped is gone.
 - Testability: Partly feasible. Needs control of the cache, so it cannot run on the Claude API. Directional repro: a 1.5-4B model in PyTorch on 50 recorded agent steps, comparing the next action under full cache, tool outputs dropped from the cache, and tool outputs removed from the text. $0 on the Mac but slow, or about $3-8 on a Modal A10G. Small models may act differently from those in the paper. Replay code is at github.com/raeesiarya/KVInterventions (not opened).
 - Source: arXiv (2612.44916, December 2026), found via GitHub and web search; search summaries only
+
+---
+
+## 2026-12-31 — proposed by research-scout
+
+_Scout note: arxiv.org, simonwillison.net, blog.vllm.ai, huggingface.co, latent.space, Ahead of AI and DeepMind were all blocked by the session's network settings, so no arXiv listing was scanned and those blogs were not read. GitHub trending (Python and TypeScript, weekly), GitHub repository search and the Anthropic Engineering index did load; the first had nothing new that is testable here, and the last still had nothing newer than 2026-11-25. The four arXiv entries were found by web search and their numbers come from search summaries, not the papers. The three GitHub entries were read directly from their repositories. Nothing was run. Entries are in rank order._
+
+### [Agent Orchestration Bench: paste raw facts before deciding, instead of summarizing them](https://github.com/mirasim-ai/agent-orchestration-bench)
+- Status: proposed — awaiting review
+- Claim: When each of four agents holds different facts (HiddenBench), having every agent paste its raw facts before deciding scores 84% on Claude Haiku (44 tasks) and 97% on Sonnet (65 tasks). Written reports to a manager score 52% and 86%, and by a rough keyword count drop 53-61% of the facts only one agent held. One agent with all the facts scores 98% and 97%.
+- Why it matters: Subagents usually report back in summaries. This suggests a free change to the handoff wording. It pulls against yesterday's queued preregistered study (2612.04274), where no handoff design helped consistently, so a clean rerun would be informative.
+- Testability: Strong fit. API only, no GPU. Three arms (reports to a manager, raw facts first, one agent with everything) on the 44 tasks, Haiku 4.5, 3 seeds. Rough cost: $4-10. The HiddenBench scripts and discussion logs are in the repo. Skip its other headline, the one-hour Ctags build: those arms are single runs costing $12-123 each.
+- Source: GitHub search (code MIT, data CC BY 4.0; README and report sections read this run); results are the authors' own
+
+### [Harness engineering as a capacity substitute for small language models on commodity hardware](https://arxiv.org/abs/2612.27703)
+- Status: proposed — awaiting review
+- Claim: On a synthetic warehouse question set (118 questions per condition), going from raw text-to-SQL to the full harness lifts 0.8-2B models from 17-37% to 75-85%, but 3-4B models by only 16-17 points. A harnessed Llama-3.2-1B (82.2%) beats a raw Qwen3.5-4B (67.8%, p = 0.027) at 4.4 s against 18.4 s per question.
+- Why it matters: A positive harness result, where this repo's three harness rows found none. It suggests a testable boundary: structure pays when the model is weak and stops paying as the model gets stronger.
+- Testability: Strong fit. The original ran 4-bit models on a four-core CPU with no GPU, so a rerun on the Mac costs $0. Run a 1B and a 4B model, raw and full harness, on about 100 questions, 3 seeds, plus Haiku 4.5 on the same arms for about $1-3. Read the paper first: if the harness contains prebuilt queries for the question types, the gain comes from hand-written answers rather than from the model.
+- Source: arXiv (2612.27703, December 2026), found via web search; search summaries only
+
+### [mcp-design-benchmark: 24 fine-grained MCP tools or 6 workflow tools?](https://github.com/hakkicancakmak/mcp-design-benchmark)
+- Status: proposed — awaiting review
+- Claim: Over the same backend and 24 tasks on gemini-3.8-flash, a 6-tool server uses 4.87x fewer tokens than a 24-tool CRUD server (176,841 vs 860,440) and costs 4.43x less, with both passing 24/24. Its tool definitions are larger (1,827 vs 1,241 tokens), so the saving does not come from having fewer of them.
+- Why it matters: Follows on from the MCP token-cost row, which measured tool definitions only and left an end-to-end task test undone. Single lookups differ about 6x in tokens at nearly the same number of calls (1.17 vs 1.0), which points to response size rather than tool count.
+- Testability: Strong fit. API only, no GPU. The comparison changes many things at once, so the useful test is a split: 24 tools with verbose output, 24 tools with compact output, 6 tools with compact output. 24 tasks, Haiku 4.5, 3 seeds, about $3-8. The agent is written for Gemini, so a Claude adapter is needed. Both servers hit the ceiling on pass rate, so this measures cost, not quality.
+- Source: GitHub search (no license file found; README and results summary read this run); results are the author's own
+
+### [LLM-Friendly Architectures: a route reader saves more tokens than the code layout does](https://github.com/clickbytes/llm-architectures)
+- Status: proposed — awaiting review
+- Claim: In preregistered runs of Claude Code with Sonnet on a generated C# service, organizing code by feature instead of by layer showed no clear token saving. A command that prints only the code behind one route cut tokens by 41% (95% CI 33-48%) and list price by 28% over 32 pairs. A general code index, CodeGraph, cut requests by 13% but not tokens (-9%, CI -23 to 2).
+- Why it matters: Code-navigation tools are often sold on token savings. Here a precise first answer saved tokens and a long, loosely related one did not.
+- Testability: Good fit. API only, no GPU. The author's open question is the cheap one: does a line of advice ("search for the exact route first") save as much as the tool? Three arms (nothing, advice, tool) on 2 tasks, Haiku 4.5, 8 repeats, about $10-20 with a token cap per run. Needs .NET in Docker, or a small Python service built for the test. The tasks name their route, which is the best case for the tool.
+- Source: GitHub search (README and iteration record I-0003 read this run); AI models wrote the code and analysis under the author's direction, with no independent human check
+
+### [Can Coding Agents Verify Their Own Diagnoses?](https://arxiv.org/abs/2612.09483)
+- Status: proposed — awaiting review
+- Claim: On 24 synthetic tasks, letting the model choose which test to run before picking between two candidate patches verified 15/24 choices (Qwen3-1.7B) and 23/24 (Qwen3.5-9B), the same as running a test that cannot tell the patches apart. A preselected test that does tell them apart gave 18/24 and 24/24.
+- Why it matters: Agents are often told to verify before finishing. This separates running a check from running a check that could prove the diagnosis wrong.
+- Testability: Strong fit. API only, no GPU. Write about 40 two-patch tasks with known distinguishing inputs and run three arms (model-chosen, non-distinguishing, preselected) on Haiku 4.5, 3 seeds, for about $1-4. Also score how often the chosen input really separates the patches. The original gaps are 1-3 tasks out of 24, so they are suggestive only, and Haiku may sit at the ceiling unless the tasks are hard.
+- Source: arXiv cs.SE (2612.09483, December 2026), found via web search; search summaries only
+
+### [Security of Subagent Delegation in Coding Agents: Risk Depends on the Model and the Attack](https://arxiv.org/abs/2612.41615)
+- Status: proposed — awaiting review
+- Claim: In paired runs with the same task, planted content and seed, an attack through the project instruction file caused harm more often when work was delegated to subagents: 242 vs 167 of 288 runs on a Qwen model, 160 vs 143 on a DeepSeek model. A request hidden in a document caused harm less often under delegation on both.
+- Why it matters: Delegation is usually judged on cost and quality. This asks whether it changes how far an injected instruction gets, and finds the direction depends on the attack.
+- Testability: Good fit. API only, no GPU. Run it in a sandbox with fake secrets and harmless marker actions: 2 attack types x (single agent, delegated) x 30 tasks, Haiku 4.5, 2 seeds, about $4-10. Haiku may refuse nearly everything, which would leave nothing to compare, so pilot 10 runs first. The DeepSeek gap is small, and a third-party note says the planned comparisons were not confirmed on both models (not checked).
+- Source: arXiv cs.CR (2612.41615, December 2026), found via web search; search summaries only
+
+### [Evaluating Context Compaction on the Questions That Come Later](https://arxiv.org/abs/2610.27301)
+- Status: proposed — awaiting review
+- Claim: On MultiRC, no method that keeps sentences chosen for the current question does detectably better than deleting sentences at random when a different question is asked later. The ranking changes with the setting: on tau-bench trajectories, sentence selection does beat random deletion.
+- Why it matters: Compaction is usually scored on the task at hand, but an agent's compacted context has to serve later steps. Random deletion is a cheap baseline that many compaction entries in this queue do not mention.
+- Testability: Strong fit. API only, no GPU. Take 60 passages with several questions each, compact to 25% for the first question by selection, model summary or random deletion, then ask the others. Haiku 4.5, 3 seeds, about $2-5. Short reading passages are not agent histories, so treat a result as directional.
+- Source: arXiv cs.CL (2610.27301, October 2026), found via web search; search summaries only
