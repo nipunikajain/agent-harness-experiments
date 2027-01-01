@@ -25,6 +25,7 @@ experiments/       # one folder per experiment
     intervention.py   # exposes run(config, seed) -> metrics dict
     results/          # timestamped manifests + results land here
     notes.md
+publications/      # landing pages for published research; files are attached to GitHub Releases
 ```
 
 ## Quickstart
@@ -52,6 +53,10 @@ secrets live in this repo.
 3. Edit `config.yaml`. Keep a **baseline** config and an **intervention** config that differ
    in exactly one field, so the comparison is controlled.
 4. `python -m shared.runner --experiment experiments/my-thing`
+
+## Publications
+
+- **Peira Research, Engineering Intelligence — Part 1:** [Your AI Coding Agent Passed All the Tests. Did It Meet All Your Requirements?](publications/engineering-intelligence/01-verification-integrity/README.md) — evidence and reproduction package for a controlled reproduction on Yoke's verification infrastructure.
 
 ## Results log
 
