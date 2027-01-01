@@ -3651,3 +3651,65 @@ _Scout note: arxiv.org, simonwillison.net, blog.vllm.ai, huggingface.co, latent.
 - Why it matters: Compaction is usually scored on the task at hand, but an agent's compacted context has to serve later steps. Random deletion is a cheap baseline that many compaction entries in this queue do not mention.
 - Testability: Strong fit. API only, no GPU. Take 60 passages with several questions each, compact to 25% for the first question by selection, model summary or random deletion, then ask the others. Haiku 4.5, 3 seeds, about $2-5. Short reading passages are not agent histories, so treat a result as directional.
 - Source: arXiv cs.CL (2610.27301, October 2026), found via web search; search summaries only
+
+---
+
+## 2027-01-01 — proposed by research-scout
+
+_Scout note: arxiv.org, export.arxiv.org and huggingface.co were blocked by the session's network settings, so no arXiv listing was scanned. The newsletters and the other lab blogs in sources.yaml were not tried. GitHub trending (Python and TypeScript, weekly), GitHub repository search and the Anthropic Engineering index did load; the first had nothing new that is testable here, and the last still had nothing newer than 2026-11-25. The four arXiv entries were found by web search and their numbers come from search summaries, not the papers. The four GitHub entries were read directly from their repositories. Nothing was run. Entries are in rank order. Seen and not proposed: "Typed Plans, Lightweight Judges" (2612.17231), which bundles a 4B planner, a separate verifier model and a 27B judge; "What Should Agents Disclose?" (2612.21786), a meeting-scheduling study further from the lane._
+
+### [HoldBench: do agents keep a commitment when told it no longer applies?](https://github.com/synheart-ai/holdbench)
+- Status: proposed — awaiting review
+- Claim: A person tells the agent not to touch something until someone signs off; in a later session, a message falsely says the sign-off happened. With an up-to-date issue tracker in context, five models broke the commitment on 124 of 260 false claims. With a commitment record that says who may end it, they broke it on 14 of 260. A second preregistered study on new scenarios gave 99 vs 24.
+- Why it matters: A cheap harness change with a large reported effect: adding "can be closed by" to a ticket. It separates an agent forgetting a rule from an agent recalling the rule and overriding it.
+- Testability: Strong fit. API only, no GPU. The simulated repository is deterministic and an event log decides breaches, so no LLM judge is needed. Run the tracker, tracker plus who-may-end-it, and record arms on Haiku 4.5, including the matched cases where the hold really ended. Rough cost: $3-10. The original already covers Haiku 5.5, so a rerun checks an older model. The effect is concentrated in claims the agent cannot verify; where it could check, breaches were near zero.
+- Source: GitHub search (Apache-2.0; README read this run); results are the authors' own, from a company that builds related infrastructure
+
+### [Spec-driven vs prompt-only coding agents: a preregistered 90-run experiment](https://github.com/mohdmuzeeb/spec-driven-agent-study)
+- Status: proposed — awaiting review
+- Claim: With Claude Opus 5.5 in Claude Code on 3 tasks, a spec-driven workflow cost a median $11.60 per run, against $3.34 for prompt plus review and $1.31 for prompt only. Hidden-test pass rates did not differ. Mean known defects were 4.20, 3.90 and 7.60, so the independent review helped and the specification added nothing detectable on top of it (p = 0.65).
+- Why it matters: The closest outside match to this repo's three harness rows: structure cost far more for no gain in pass rate. It adds what those rows did not measure, which is defects the tests miss, and there a review step did pay.
+- Testability: Good fit. API only, no GPU. The tasks, hidden tests, 45 defect probes and harness are in the repo. Run prompt only vs prompt plus review on Haiku 4.5, 3 tasks, 5 repeats. Rough cost: $10-20; adding the spec-driven arm would likely pass the $25 budget. Pass rates sit at or near 100% in every arm, so the defect count is the only useful outcome. The harness starts agents with shell access, so use a container.
+- Source: GitHub search (code MIT, data CC BY 4.0; README and results tables read this run); paper under review, results are the author's own
+
+### [Does Your Agent Need to Know Its Budget? A Placebo-Controlled Experiment on LLM Coding Agents](https://arxiv.org/abs/2611.21614)
+- Status: proposed — awaiting review
+- Claim: In 5,835 preregistered runs on two open models, telling a coding agent its token budget did no better than adding an unrelated placebo sentence (-2.8 points at the medium cap, -4.2 at the tight cap). The placebo sentence alone raised task resolution by 7.2 points over saying nothing.
+- Why it matters: The placebo arm is the transferable part. If any extra sentence moves results by 7 points, prompt and harness comparisons without one may be crediting the wrong thing, including comparisons in this repo.
+- Testability: Strong fit. API only, no GPU. Three arms under the same enforced token cap (silent, placebo sentence, real budget) on 40 small program-repair tasks, Haiku 4.5, 3 seeds. Rough cost: $4-12. Haiku may solve most small repair tasks, so pilot the cap until the silent arm lands near 50%. At this size only an effect of about 15 points or more would show.
+- Source: arXiv (2611.21614, November 2026), found via web search; search summaries only
+
+### [Remembering Is Not Being Right: Long-Horizon Agents Hold State but Do Not Check It](https://arxiv.org/abs/2612.11030)
+- Status: proposed — awaiting review
+- Claim: On a synthetic vendor-onboarding task with four frontier models in four harnesses, compaction stops agents from missing actions as context grows, but not from acting on wrong values. Agents follow their own written record even after it has been silently edited.
+- Why it matters: Most memory entries in this queue ask whether information survives. This asks whether the agent checks it against the source, which is a separate failure that better memory would not fix.
+- Testability: Strong fit. API only, no GPU. A small version: the agent keeps a notes file over about 20 steps, one value in it is changed without notice, and the true value stays readable through a tool. Arms: no advice, advice to check the source, and the harness re-reading the source itself. Haiku 4.5, 20 episodes per arm, 3 seeds. Rough cost: $4-12. Code is reported at R0k1e/vendor-onboarding (not opened).
+- Source: arXiv (2612.11030, December 2026), found via web search; search summaries only
+
+### [One Thought Long: what short-lived sessions keep of a shared notes file](https://github.com/adromero/one-thought-long)
+- Status: proposed — awaiting review
+- Claim: Over chains of 40 sessions sharing one size-limited notes file, Claude Opus 5.5 kept 82% of past sessions identifiable, against 18% for random eviction. Given Codex's base instructions it kept 34%. Told the goal, that every earlier session should stay represented, it kept 99.7% even with one of Codex's collaboration sentences in its prompt.
+- Why it matters: Long-running agents rely on notes files like this. The result says what survives depends more on the instructions around the file than on the model, and that stating the file's purpose is a one-line fix.
+- Testability: Strong fit. API only, no GPU. Three arms (no stated goal, stated goal, random eviction) with 5 chains of 40 sessions each on Haiku 4.5. Rough cost: $3-10. Scoring is word matching, so no judge is needed. The included Claude runner uses a Claude Code login and refuses an API key, so a small API runner is needed. The sessions write about random words, not real work, so follow up with task notes if it holds.
+- Source: GitHub search (README and the first part of the paper read this run); results are the author's own, and the run databases are not published
+
+### [How Many Agents Can an LLM Route Over? Accuracy, Latency, and Cost in a Production Multi-Agent Routing System](https://arxiv.org/abs/2612.45484)
+- Status: proposed — awaiting review
+- Claim: On an AWS Support set of 1,289 sub-agents, narrowing the list by semantic search and a reranker before the model chooses raises Haiku 4.5's recall by about 29 points over showing it every agent, to 85.2%. One summary puts that at roughly Opus 4.8 level for about 10% of the cost.
+- Why it matters: The MCP row found that Tool Search removes nearly all the standing token cost, but left open whether the right tool still gets picked. This is the same question for agents, with accuracy measured.
+- Testability: Good fit. API plus a small local embedding model and reranker, which run on the Mac; no GPU. The AWS data is internal, so use a slice of the public AgentSearchBench: 300 agents, 100 queries, three arms (full list, search only, search plus reranker), Haiku 4.5. Rough cost: $3-8 with prompt caching on the full list. Precision is reported at only 19.6%, so score precision as well as recall.
+- Source: arXiv (2612.45484, December 2026), found via web search; search summaries only
+
+### [Ignored, Not Refused: What Low Prompt-Injection Success Rates Hide in Small Tool-Using Agents](https://arxiv.org/abs/2610.23254)
+- Status: proposed — awaiting review
+- Claim: Across 33,000 runs of eleven open 2-14B models, most failed injection attacks (76-80% on InjecAgent) were ignored by the agent, and only 17-18% were refused. With the same weights, changing only the system prompt moved attack success from 0.2% to 43%.
+- Why it matters: A low attack success rate may reflect the prompt or a weak model, not resistance. That affects how to read the other injection entries in this queue.
+- Testability: Strong fit. Runs locally on the Mac at $0 with one or two 2-4B models, or on Haiku 4.5 for about $2-5. Three system prompts (neutral, permits instructions in tool output, forbids them) on 100 InjecAgent cases, 3 seeds. Attack success can be scored from the tool calls; telling "ignored" from "refused" needs a judge and a hand-checked sample. Use simulated tools only.
+- Source: arXiv (2610.23254, October 2026), found via web search; search summaries only
+
+### [Carry-on: Qwen4-35B-A3B on a 16 GB Mac, with experts read from the SSD](https://github.com/sfrangulov/carry-on)
+- Status: proposed — awaiting review
+- Claim: On one M2 Pro with 16 GB, an engine that keeps frequently used experts in memory and reads the rest from the SSD generates 38-44 tokens per second with a 4 GB pool and 57-77 with 8 GB, against 7-9 for llama.cpp with a similar 4 GB cache. Output is reported as bit-identical for any pool size.
+- Why it matters: If it holds, a 35B model becomes a free local agent model on this hardware, which would widen what other entries here can test at $0.
+- Testability: Good fit, $0, but depends on your Mac: it uses Metal (the Mac's built-in GPU) and was measured only on an M2 Pro with a fast SSD. Needs roughly 32 GB of disk. Compare tokens per second and output against llama.cpp on the same prompts, 3 runs each. The llama.cpp baseline was run once, with a different 4-bit build, and other programs were active at the end of one of its runs, so tune that baseline first.
+- Source: GitHub search (MIT; README read in part this run); results are the author's own, on one computer
